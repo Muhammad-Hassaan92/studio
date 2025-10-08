@@ -1,11 +1,17 @@
+
+'use client';
+
 import Image from "next/image";
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { mockCrops, mockFarms } from "@/lib/data";
+import { Skeleton } from '@/components/ui/skeleton';
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { Farm, Crop } from '@/lib/types';
 import { MapPin, Droplets, Thermometer, Calendar } from "lucide-react";
-import { format, parseISO } from "date-fns";
+import { format } from "date-fns";
 
 const getHealthStatusBadgeVariant = (status: string) => {
   switch (status) {
@@ -21,9 +27,46 @@ const getHealthStatusBadgeVariant = (status: string) => {
 };
 
 export default function FarmPage() {
-  const farm = mockFarms[0];
-  const crops = mockCrops.filter(c => c.farmId === farm.id);
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const farmsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
+  }, [firestore, user]);
+  const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
+
+  const farm = farms?.[0];
+
+  const cropsQuery = useMemoFirebase(() => {
+    if (!farm) return null;
+    return query(collection(firestore, 'crops'), where('farmId', '==', farm.id));
+  }, [firestore, farm]);
+  const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
+
   const mapImage = PlaceHolderImages.find(img => img.id === 'farm-map');
+
+  if (isLoadingFarms || !farms) {
+    return (
+        <div className="flex flex-col gap-8">
+            <Skeleton className="h-8 w-1/3" />
+            <div className="grid gap-6 lg:grid-cols-3">
+                <Skeleton className="lg:col-span-1 h-64" />
+                <Skeleton className="lg:col-span-2 h-64" />
+            </div>
+            <Skeleton className="h-80" />
+        </div>
+    )
+  }
+
+  if (!farm) {
+      return (
+          <div>
+            <h1 className="font-headline text-3xl font-bold tracking-tight">My Farm</h1>
+            <p className="text-muted-foreground mt-4">You have not added any farms yet. Please add a farm to see its details.</p>
+          </div>
+      )
+  }
 
   return (
     <div className="flex flex-col gap-8">
@@ -91,6 +134,7 @@ export default function FarmPage() {
           <CardDescription>Status and metrics for all crops on {farm.name}.</CardDescription>
         </CardHeader>
         <CardContent>
+          {isLoadingCrops ? <Skeleton className="h-40 w-full" /> :
           <Table>
             <TableHeader>
               <TableRow>
@@ -103,7 +147,7 @@ export default function FarmPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {crops.map((crop) => (
+              {crops && crops.map((crop) => (
                 <TableRow key={crop.id}>
                   <TableCell className="font-medium">{crop.type}</TableCell>
                   <TableCell className="text-center">
@@ -120,12 +164,14 @@ export default function FarmPage() {
                   <TableCell className="text-right font-mono">{crop.yieldEstimate} t/ha</TableCell>
                   <TableCell className="text-right font-mono flex items-center justify-end gap-2">
                     <Calendar className="h-4 w-4 text-muted-foreground" />
-                    {format(parseISO(crop.nextIrrigationDue), 'MMM dd')}
+                    {crop.nextIrrigationDue && format(new Date(crop.nextIrrigationDue.seconds * 1000), 'MMM dd')}
                   </TableCell>
                 </TableRow>
               ))}
+              {!crops?.length && <TableRow><TableCell colSpan={6} className="text-center">No crops added yet.</TableCell></TableRow>}
             </TableBody>
           </Table>
+          }
         </CardContent>
       </Card>
     </div>

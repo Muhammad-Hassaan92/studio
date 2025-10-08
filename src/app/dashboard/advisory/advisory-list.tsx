@@ -1,22 +1,34 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { mockAdvisories } from "@/lib/data";
+import { Skeleton } from '@/components/ui/skeleton';
+import { Advisory, Farm, WithId } from '@/lib/types';
 import { MessageSquare, Volume2, Pause } from "lucide-react";
-import { format, parseISO } from "date-fns";
+import { format } from "date-fns";
 
 export function AdvisoryList() {
-  const [now, setNow] = useState(new Date());
+  const { user } = useUser();
+  const firestore = useFirestore();
   const [currentlyPlaying, setCurrentlyPlaying] = useState<string | null>(null);
 
-  useEffect(() => {
-    // Update "now" every minute to keep relative times fresh
-    const timer = setInterval(() => setNow(new Date()), 60000);
-    return () => clearInterval(timer);
-  }, []);
-  
+  const farmsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
+  }, [firestore, user]);
+  const { data: farms } = useCollection<Farm>(farmsQuery);
+
+  const farmIds = useMemoFirebase(() => farms?.map(f => f.id) || [], [farms]);
+
+  const advisoriesQuery = useMemoFirebase(() => {
+    if (farmIds.length === 0) return null;
+    return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'));
+  }, [firestore, farmIds]);
+  const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
+
   const handlePlay = (id: string, message: string) => {
     if (typeof window.speechSynthesis === 'undefined') {
       alert('Text-to-speech is not supported in your browser.');
@@ -29,22 +41,16 @@ export function AdvisoryList() {
       return;
     }
 
-    // Stop any currently playing speech
     window.speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(message);
-    utterance.onend = () => {
-      setCurrentlyPlaying(null);
-    };
-    utterance.onerror = () => {
-      setCurrentlyPlaying(null);
-    }
+    utterance.onend = () => setCurrentlyPlaying(null);
+    utterance.onerror = () => setCurrentlyPlaying(null);
     window.speechSynthesis.speak(utterance);
     setCurrentlyPlaying(id);
   };
   
   useEffect(() => {
-    // Cleanup speechSynthesis on component unmount
     return () => {
       if (typeof window.speechSynthesis !== 'undefined') {
         window.speechSynthesis.cancel();
@@ -52,9 +58,36 @@ export function AdvisoryList() {
     };
   }, []);
 
+  if (isLoadingAdvisories) {
+    return (
+      <div className="space-y-6">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="flex items-start gap-4">
+            <Skeleton className="h-10 w-10 rounded-full" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-6 w-3/4" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-1/2" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (!advisories || advisories.length === 0) {
+    return (
+        <div className="py-12 text-center text-muted-foreground">
+            <MessageSquare className="mx-auto h-12 w-12 text-gray-400" />
+            <h3 className="mt-2 text-sm font-medium">No advisories yet</h3>
+            <p className="mt-1 text-sm text-gray-500">Check back later for AI-powered recommendations.</p>
+        </div>
+    )
+  }
+
   return (
     <div className="space-y-6">
-      {mockAdvisories.map((advisory) => (
+      {advisories.map((advisory) => (
         <div key={advisory.id} className="flex items-start gap-4">
           <div className="mt-1 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
             <MessageSquare className="h-5 w-5 text-primary" />
@@ -67,8 +100,8 @@ export function AdvisoryList() {
                   {advisory.source} Generated
                 </Badge>
               </div>
-              <time dateTime={advisory.timestamp} className="text-sm text-muted-foreground">
-                {format(parseISO(advisory.timestamp), 'MMM d, yyyy')}
+              <time dateTime={new Date(advisory.timestamp.seconds * 1000).toISOString()} className="text-sm text-muted-foreground">
+                {format(new Date(advisory.timestamp.seconds * 1000), 'MMM d, yyyy')}
               </time>
             </div>
             <p className="text-muted-foreground">

@@ -1,8 +1,13 @@
+'use client';
+
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { mockAlerts } from "@/lib/data";
+import { Skeleton } from '@/components/ui/skeleton';
+import { IrrigationAlert, Farm, WithId } from "@/lib/types";
 import { AlertTriangle } from "lucide-react";
-import { formatDistanceToNow, parseISO } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 
 const getSeverityStyles = (severity: 'Low' | 'Medium' | 'High') => {
   switch (severity) {
@@ -27,7 +32,47 @@ const getSeverityStyles = (severity: 'Low' | 'Medium' | 'High') => {
   }
 };
 
+const AlertItem = ({ alert, farmName }: { alert: WithId<IrrigationAlert>, farmName: string }) => {
+    const styles = getSeverityStyles(alert.severity);
+    return (
+        <div className={`flex items-start gap-4 rounded-lg border bg-card p-4 shadow-sm transition-all hover:bg-secondary/50 ${styles.border}`}>
+            <AlertTriangle className={`mt-1 h-6 w-6 shrink-0 ${styles.icon}`} />
+            <div className="flex-1">
+            <div className="flex items-center justify-between">
+                <p className="font-semibold">{alert.cropType} on {farmName}</p>
+                <span className="text-xs text-muted-foreground">
+                {formatDistanceToNow(new Date(alert.timestamp.seconds * 1000), { addSuffix: true })}
+                </span>
+            </div>
+            <p className="text-sm text-muted-foreground">{alert.message}</p>
+            </div>
+            <Badge variant={styles.badge} className="ml-4 self-center">{alert.severity}</Badge>
+        </div>
+    );
+};
+
 export default function AlertsPage() {
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const farmsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
+  }, [firestore, user]);
+  const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
+
+  const farmIds = useMemoFirebase(() => farms?.map(f => f.id) || [], [farms]);
+
+  const alertsQuery = useMemoFirebase(() => {
+    if (farmIds.length === 0) return null;
+    return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'));
+  }, [firestore, farmIds]);
+  const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
+
+  const isLoading = isLoadingFarms || isLoadingAlerts;
+
+  const getFarmName = (farmId: string) => farms?.find(f => f.id === farmId)?.name || 'Unknown Farm';
+
   return (
     <div className="flex flex-col gap-8">
       <div>
@@ -39,29 +84,22 @@ export default function AlertsPage() {
         <CardHeader>
           <CardTitle className="font-headline">Alert History</CardTitle>
           <CardDescription>
-            Showing {mockAlerts.length} recent alerts.
+            {isLoading ? 'Loading alerts...' : `Showing ${alerts?.length || 0} recent alerts.`}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {mockAlerts.map(alert => {
-              const styles = getSeverityStyles(alert.severity);
-              return (
-                <div key={alert.id} className={`flex items-start gap-4 rounded-lg border bg-card p-4 shadow-sm transition-all hover:bg-secondary/50 ${styles.border}`}>
-                  <AlertTriangle className={`mt-1 h-6 w-6 shrink-0 ${styles.icon}`} />
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between">
-                      <p className="font-semibold">{alert.cropType} on {alert.farmName}</p>
-                      <span className="text-xs text-muted-foreground">
-                        {formatDistanceToNow(parseISO(alert.timestamp), { addSuffix: true })}
-                      </span>
-                    </div>
-                    <p className="text-sm text-muted-foreground">{alert.message}</p>
-                  </div>
-                  <Badge variant={styles.badge} className="ml-4 self-center">{alert.severity}</Badge>
+            {isLoading && Array.from({length: 3}).map((_, i) => <Skeleton key={i} className="h-20 w-full" />)}
+            
+            {!isLoading && alerts && alerts.length > 0 && alerts.map(alert => (
+              <AlertItem key={alert.id} alert={alert} farmName={getFarmName(alert.farmId)} />
+            ))}
+
+            {!isLoading && (!alerts || alerts.length === 0) && (
+                <div className="text-center text-muted-foreground py-12">
+                    <p>No alerts to display.</p>
                 </div>
-              );
-            })}
+            )}
           </div>
         </CardContent>
       </Card>

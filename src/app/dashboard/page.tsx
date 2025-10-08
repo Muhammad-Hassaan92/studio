@@ -24,22 +24,24 @@ export default function DashboardPage() {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
   useEffect(() => {
-    // If auth is done loading and there's no user, redirect to login.
-    if (!isUserLoading && !user) {
+    // Wait for both user and profile loading to finish
+    if (isUserLoading || isProfileLoading) {
+      return;
+    }
+
+    // If no user is authenticated, redirect to login
+    if (!user) {
       router.push('/');
       return;
     }
-    // If the user exists but the profile is still loading, do nothing.
-    if (user && isProfileLoading) {
-      return;
-    }
-    // If the user exists, profile has loaded, but there is no profile document, redirect to setup.
-    if (user && !isProfileLoading && !userProfile) {
+
+    // If user is authenticated but has no profile, redirect to setup
+    if (!userProfile) {
       router.push('/setup');
     }
   }, [user, isUserLoading, userProfile, isProfileLoading, router]);
 
-  if (isUserLoading || (user && isProfileLoading)) {
+  if (isUserLoading || isProfileLoading || !userProfile) {
     return (
       <div className="flex flex-col gap-8">
         <div className="space-y-2">
@@ -55,18 +57,6 @@ export default function DashboardPage() {
         <div className="grid gap-6 lg:grid-cols-5">
           <Skeleton className="h-80 w-full lg:col-span-3" />
           <Skeleton className="h-80 w-full lg:col-span-2" />
-        </div>
-      </div>
-    );
-  }
-
-  if (!userProfile) {
-    // This state is shown while redirecting or if there's an issue.
-    return (
-       <div className="flex flex-col gap-8">
-        <div>
-          <h1 className="font-headline text-3xl font-bold tracking-tight">Welcome!</h1>
-          <p className="text-muted-foreground">Checking your profile...</p>
         </div>
       </div>
     );

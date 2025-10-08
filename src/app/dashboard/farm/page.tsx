@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, where, collectionGroup, Query } from 'firebase/firestore';
@@ -49,15 +49,17 @@ export default function FarmPage() {
     setSelectedFarm(farm);
   };
   
-  const center = useMemoFirebase(() => {
-    if (selectedFarm) {
+  const center = useMemo(() => {
+    if (selectedFarm?.location?.coordinates) {
       return { lat: selectedFarm.location.coordinates.latitude, lng: selectedFarm.location.coordinates.longitude };
     }
     if (farms && farms.length > 0) {
       if (!selectedFarm) {
         setSelectedFarm(farms[0]);
       }
-      return { lat: farms[0].location.coordinates.latitude, lng: farms[0].location.coordinates.longitude };
+      if (farms[0]?.location?.coordinates) {
+        return { lat: farms[0].location.coordinates.latitude, lng: farms[0].location.coordinates.longitude };
+      }
     }
     return { lat: 30.3753, lng: 69.3451 }; // Default to Pakistan
   }, [selectedFarm, farms]);
@@ -130,6 +132,7 @@ export default function FarmPage() {
                 <CardDescription>Key information about this farm.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
+                {currentFarm.location && currentFarm.location.coordinates && (
                 <div className="flex items-start">
                   <MapPin className="mr-3 mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
                   <div>
@@ -144,6 +147,7 @@ export default function FarmPage() {
                     </a>
                   </div>
                 </div>
+                )}
                  <div className="flex items-start">
                   <span className="mr-3 mt-1 text-xl shrink-0">🌱</span>
                   <div>
@@ -175,6 +179,7 @@ export default function FarmPage() {
                   zoom={14}
                 >
                   {farms.map(farm => (
+                    farm.location && farm.location.coordinates &&
                     <Marker 
                       key={farm.id}
                       position={{ lat: farm.location.coordinates.latitude, lng: farm.location.coordinates.longitude }}

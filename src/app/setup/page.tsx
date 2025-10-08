@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,21 +10,38 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Logo } from '@/components/logo';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth, useFirestore, useUser } from '@/firebase';
+import { useAuth, useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 import { updateProfile } from 'firebase/auth';
+import { UserProfile } from '@/lib/types';
 
 export default function SetupPage() {
   const router = useRouter();
   const auth = useAuth();
   const firestore = useFirestore();
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const { toast } = useToast();
   
-  const [name, setName] = useState('');
+  const [name, setName] = useState(user?.displayName || '');
   const [role, setRole] = useState<'farmer' | 'advisor' | 'admin'>('farmer');
   const [isLoading, setIsLoading] = useState(false);
+  
+  const userProfileRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
+
+  useEffect(() => {
+    if (!isUserLoading && user) {
+        setName(user.displayName || '');
+    }
+    if (!isUserLoading && !isProfileLoading && userProfile) {
+        router.push('/dashboard');
+    }
+  }, [user, isUserLoading, userProfile, isProfileLoading, router]);
+
 
   const handleProfileSetup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,12 +52,10 @@ export default function SetupPage() {
     setIsLoading(true);
 
     try {
-      // Update Firebase Auth profile
       if (user.displayName !== name) {
         await updateProfile(user, { displayName: name });
       }
 
-      // Create user document in Firestore
       const userRef = doc(firestore, 'users', user.uid);
       const userData = {
         uid: user.uid,
@@ -51,7 +66,6 @@ export default function SetupPage() {
         preferredLanguage: 'en',
       };
       
-      // Wait for the document to be set before redirecting
       await setDoc(userRef, userData, { merge: true });
 
       toast({ title: 'Profile Created!', description: "Your profile has been set up successfully." });
@@ -68,6 +82,14 @@ export default function SetupPage() {
       setIsLoading(false);
     }
   };
+  
+  if (isUserLoading || isProfileLoading) {
+      return (
+          <div className="flex min-h-screen items-center justify-center">
+              <Loader2 className="h-8 w-8 animate-spin" />
+          </div>
+      )
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-secondary p-4">

@@ -24,19 +24,16 @@ export default function DashboardPage() {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
   useEffect(() => {
-    // Wait for both user and profile loading to finish
     if (isUserLoading || isProfileLoading) {
       return;
     }
 
-    // If no user is authenticated, redirect to login
     if (!user) {
       router.push('/');
       return;
     }
 
-    // If user is authenticated but has no profile, redirect to setup
-    if (!userProfile) {
+    if (user && !userProfile) {
       router.push('/setup');
     }
   }, [user, isUserLoading, userProfile, isProfileLoading, router]);
@@ -70,6 +67,9 @@ export default function DashboardPage() {
     case 'admin':
       return <AdminDashboard user={user!} userProfile={userProfile} />;
     default:
-      return <div>Unknown role. Please contact support or go to /setup to configure your role.</div>;
+      // This case should ideally not be reached if setup flow is mandatory.
+      // But as a fallback, we can redirect to setup.
+      router.push('/setup');
+      return <div>Redirecting to profile setup...</div>;
   }
 }

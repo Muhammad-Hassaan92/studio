@@ -1,123 +1,106 @@
 'use client';
 
-import Image from "next/image";
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
+import { collectionGroup, query, where } from 'firebase/firestore';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from '@/components/ui/skeleton';
-import { Crop, Farm } from '@/lib/types';
-import { PlaceHolderImages } from "@/lib/placeholder-images";
-import { Droplets, Thermometer, BarChart, Leaf } from "lucide-react";
+import { Crop } from '@/lib/types';
+import { Leaf, Droplets, Thermometer } from "lucide-react";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  Legend,
+} from "recharts"
 
-const getHealthStatusColor = (status: string) => {
-  switch (status) {
-    case "Healthy":
-      return "text-primary";
-    case "Needs Attention":
-      return "text-yellow-500";
-    case "Critical":
-      return "text-destructive";
-    default:
-      return "text-muted-foreground";
-  }
-};
-
-const getProgressColorClass = (value: number) => {
-  if (value < 40) return "bg-destructive";
-  if (value < 60) return "bg-yellow-500";
-  return "bg-primary";
+const getHealthColor = (yieldEst: number) => {
+  if (yieldEst > 8) return "hsl(var(--primary))";
+  if (yieldEst > 5) return "hsl(var(--chart-2))";
+  return "hsl(var(--destructive))";
 };
 
 export default function HealthPage() {
   const { user } = useUser();
   const firestore = useFirestore();
 
-  const farmsQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
-  }, [firestore, user]);
-  const { data: farms } = useCollection<Farm>(farmsQuery);
-
-  const farmIds = useMemoFirebase(() => farms?.map(f => f.id) || [], [farms]);
-
   const cropsQuery = useMemoFirebase(() => {
-    if (farmIds.length === 0) return null;
-    return query(collection(firestore, 'crops'), where('farmId', 'in', farmIds));
-  }, [firestore, farmIds]);
+    if (!user) return null;
+    return query(collectionGroup(firestore, 'crops'), where('ownerId', '==', user.uid));
+  }, [firestore, user]);
   const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
 
-  const getImageForCrop = (cropType: string) => {
-    const id = `${cropType.toLowerCase().replace(' ', '-')}-field`;
-    return PlaceHolderImages.find(img => img.id === id) || PlaceHolderImages.find(img => img.id === 'corn-field');
-  };
+  const chartData = useMemoFirebase(() => {
+    return crops?.map(crop => ({
+      name: crop.cropName,
+      yield: crop.yieldEstimate,
+      fill: getHealthColor(crop.yieldEstimate),
+    })) || [];
+  }, [crops]);
 
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="font-headline text-3xl font-bold tracking-tight">Crop Health</h1>
-        <p className="text-muted-foreground">A detailed look at the health and conditions of your crops.</p>
+        <h1 className="font-headline text-3xl font-bold tracking-tight">Crop Health & Yield</h1>
+        <p className="text-muted-foreground">A detailed look at the health and estimated yield of your crops.</p>
       </div>
+      
+      <Card>
+        <CardHeader>
+          <CardTitle className="font-headline">Yield Estimate Overview</CardTitle>
+          <CardDescription>Estimated yield (in tons per hectare) for each crop you are managing.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {isLoadingCrops ? (
+            <Skeleton className="h-[400px] w-full" />
+          ) : crops && crops.length > 0 ? (
+            <ResponsiveContainer width="100%" height={400}>
+              <BarChart data={chartData}>
+                <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
+                <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} label={{ value: 'Yield (t/ha)', angle: -90, position: 'insideLeft', style: {textAnchor: 'middle', fill: '#888'} }} />
+                <Tooltip 
+                  cursor={{fill: 'hsl(var(--muted))'}}
+                  contentStyle={{background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))'}} 
+                />
+                <Bar dataKey="yield" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="text-center py-12 text-muted-foreground">
+              <p>No crop data available to display chart.</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       {isLoadingCrops ? (
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-96 w-full" />)}
+          {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-64 w-full" />)}
         </div>
       ) : crops && crops.length > 0 ? (
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {crops.map(crop => {
-            const cropImage = getImageForCrop(crop.type);
             return (
-              <Card key={crop.id} className="overflow-hidden">
-                {cropImage && (
-                  <div className="aspect-video overflow-hidden">
-                    <Image
-                      src={cropImage.imageUrl}
-                      alt={cropImage.description}
-                      data-ai-hint={cropImage.imageHint}
-                      width={400}
-                      height={225}
-                      className="h-full w-full object-cover transition-transform hover:scale-105"
-                    />
-                  </div>
-                )}
+              <Card key={crop.id}>
                 <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="font-headline text-2xl">{crop.type}</CardTitle>
-                    <div className={`flex items-center gap-2 font-semibold ${getHealthStatusColor(crop.healthStatus)}`}>
-                      <Leaf className="h-5 w-5" />
-                      <span>{crop.healthStatus}</span>
-                    </div>
-                  </div>
+                    <CardTitle className="font-headline text-2xl">{crop.cropName}</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-6">
-                  <div>
-                    <div className="mb-2 flex items-center justify-between text-sm">
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Droplets className="h-4 w-4" />
-                        <span>Soil Moisture</span>
-                      </div>
-                      <span className="font-semibold">{crop.soilMoisture}%</span>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Leaf className="h-4 w-4" />
+                      <span>Yield Estimate</span>
                     </div>
-                    <Progress value={crop.soilMoisture} className="h-2" indicatorClassName={getProgressColorClass(crop.soilMoisture)} />
+                    <span className="font-semibold">{crop.yieldEstimate} t/ha</span>
                   </div>
-                  <div>
-                    <div className="mb-2 flex items-center justify-between text-sm">
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Thermometer className="h-4 w-4" />
-                        <span>Temperature</span>
-                      </div>
-                      <span className="font-semibold">{crop.temperature}°C</span>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Droplets className="h-4 w-4" />
+                      <span>Irrigation</span>
                     </div>
-                    <Progress value={(crop.temperature / 40) * 100} className="h-2" indicatorClassName={getProgressColorClass((crop.temperature / 40) * 100)} />
-                  </div>
-                  <div>
-                    <div className="flex items-center justify-between text-sm">
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <BarChart className="h-4 w-4" />
-                        <span>Yield Estimate</span>
-                      </div>
-                      <span className="font-semibold">{crop.yieldEstimate} t/ha</span>
-                    </div>
+                    <span className="font-semibold">{crop.irrigationFrequency}</span>
                   </div>
                 </CardContent>
               </Card>
@@ -127,7 +110,7 @@ export default function HealthPage() {
         ) : (
           <Card>
             <CardContent className="py-12 text-center">
-              <p className="text-muted-foreground">No crops found. Add a crop to get started.</p>
+              <p className="text-muted-foreground">No crops found. Add a crop from the 'My Farm' page to see its health data.</p>
             </CardContent>
           </Card>
         )

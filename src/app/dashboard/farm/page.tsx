@@ -1,34 +1,29 @@
-
 'use client';
 
-import Image from "next/image";
+import { useState } from 'react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, collectionGroup, Query } from 'firebase/firestore';
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from '@/components/ui/skeleton';
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Farm, Crop } from '@/lib/types';
-import { MapPin, Droplets, Thermometer, Calendar } from "lucide-react";
+import { MapPin, Droplets, Thermometer, Calendar, PlusCircle, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
+import { GoogleMap, useJsApiLoader, Marker } from '@react-google-maps/api';
+import Link from 'next/link';
 
-const getHealthStatusBadgeVariant = (status: string) => {
-  switch (status) {
-    case "Healthy":
-      return "default";
-    case "Needs Attention":
-      return "secondary";
-    case "Critical":
-      return "destructive";
-    default:
-      return "outline";
-  }
+const mapContainerStyle = {
+  width: '100%',
+  height: '100%',
+  minHeight: '300px',
+  borderRadius: '0.5rem',
 };
 
 export default function FarmPage() {
   const { user } = useUser();
   const firestore = useFirestore();
+  const [selectedFarm, setSelectedFarm] = useState<Farm | null>(null);
 
   const farmsQuery = useMemoFirebase(() => {
     if (!user) return null;
@@ -36,139 +31,196 @@ export default function FarmPage() {
   }, [firestore, user]);
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
-  const farm = farms?.[0];
-
   const cropsQuery = useMemoFirebase(() => {
-    if (!farm) return null;
-    return query(collection(firestore, 'crops'), where('farmId', '==', farm.id));
-  }, [firestore, farm]);
+    if (!selectedFarm) return null;
+    return query(collection(firestore, `farms/${selectedFarm.id}/crops`));
+  }, [firestore, selectedFarm]);
   const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
+  
+  const { isLoaded } = useJsApiLoader({
+    id: 'google-map-script',
+    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY!,
+  });
 
-  const mapImage = PlaceHolderImages.find(img => img.id === 'farm-map');
+  const handleFarmSelect = (farm: Farm) => {
+    setSelectedFarm(farm);
+  };
+  
+  const center = useMemoFirebase(() => {
+    if (selectedFarm) {
+      return { lat: selectedFarm.location.coordinates.latitude, lng: selectedFarm.location.coordinates.longitude };
+    }
+    if (farms && farms.length > 0) {
+      return { lat: farms[0].location.coordinates.latitude, lng: farms[0].location.coordinates.longitude };
+    }
+    return { lat: 30.3753, lng: 69.3451 }; // Default to Pakistan
+  }, [selectedFarm, farms]);
 
-  if (isLoadingFarms || !farms) {
+
+  if (isLoadingFarms) {
     return (
-        <div className="flex flex-col gap-8">
-            <Skeleton className="h-8 w-1/3" />
-            <div className="grid gap-6 lg:grid-cols-3">
-                <Skeleton className="lg:col-span-1 h-64" />
-                <Skeleton className="lg:col-span-2 h-64" />
-            </div>
-            <Skeleton className="h-80" />
+      <div className="flex flex-col gap-8">
+        <Skeleton className="h-8 w-1/3" />
+        <div className="grid gap-6 lg:grid-cols-3">
+          <Skeleton className="lg:col-span-1 h-96" />
+          <Skeleton className="lg:col-span-2 h-96" />
         </div>
-    )
+      </div>
+    );
   }
 
-  if (!farm) {
-      return (
-          <div>
-            <h1 className="font-headline text-3xl font-bold tracking-tight">My Farm</h1>
-            <p className="text-muted-foreground mt-4">You have not added any farms yet. Please add a farm to see its details.</p>
-          </div>
-      )
+  if (!farms || farms.length === 0) {
+    return (
+      <Card className="text-center">
+        <CardHeader>
+          <CardTitle className="font-headline">No Farms Found</CardTitle>
+          <CardDescription>You haven't added any farms yet. Get started by adding your first one!</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild>
+            <Link href="/dashboard/add-farm">
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Add Your First Farm
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
   }
+
+  const currentFarm = selectedFarm || farms[0];
 
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="font-headline text-3xl font-bold tracking-tight">{farm.name}</h1>
-        <p className="text-muted-foreground">Detailed overview of your farm and crops.</p>
+        <h1 className="font-headline text-3xl font-bold tracking-tight">My Farms</h1>
+        <p className="text-muted-foreground">Select a farm to view its details and manage crops.</p>
       </div>
-
+      
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-1">
-          <CardHeader>
-            <CardTitle className="font-headline">Farm Details</CardTitle>
-            <CardDescription>Key information about {farm.name}.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-start">
-              <MapPin className="mr-3 mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
-              <div>
-                <p className="font-medium">Location</p>
-                <p className="text-sm text-muted-foreground">{farm.location.lat.toFixed(4)}, {farm.location.lng.toFixed(4)}</p>
+        <div className="lg:col-span-1 flex flex-col gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-headline">Your Farms</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {farms.map(farm => (
+                  <Button 
+                    key={farm.id} 
+                    variant={currentFarm.id === farm.id ? 'secondary' : 'ghost'}
+                    className="w-full justify-start"
+                    onClick={() => handleFarmSelect(farm)}
+                  >
+                    {farm.name}
+                  </Button>
+                ))}
               </div>
-            </div>
-            <div className="flex items-start">
-              <span className="mr-3 mt-1 text-xl shrink-0">🌱</span>
-              <div>
-                <p className="font-medium">Soil Type</p>
-                <p className="text-sm text-muted-foreground">{farm.soilType}</p>
-              </div>
-            </div>
-            <div className="flex items-start">
-              <Droplets className="mr-3 mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
-              <div>
-                <p className="font-medium">Irrigation Method</p>
-                <p className="text-sm text-muted-foreground">{farm.irrigationMethod}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+           <Card>
+              <CardHeader>
+                <CardTitle className="font-headline">{currentFarm.name}</CardTitle>
+                <CardDescription>Key information about this farm.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-start">
+                  <MapPin className="mr-3 mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
+                  <div>
+                    <p className="font-medium">Location</p>
+                    <a 
+                      href={`https://www.google.com/maps/search/?api=1&query=${currentFarm.location.coordinates.latitude},${currentFarm.location.coordinates.longitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm text-primary hover:underline flex items-center gap-1"
+                    >
+                      View on Map <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                </div>
+                 <div className="flex items-start">
+                  <span className="mr-3 mt-1 text-xl shrink-0">🌱</span>
+                  <div>
+                    <p className="font-medium">Soil Type</p>
+                    <p className="text-sm text-muted-foreground">{currentFarm.soilType}</p>
+                  </div>
+                </div>
+                <div className="flex items-start">
+                  <Droplets className="mr-3 mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
+                  <div>
+                    <p className="font-medium">Irrigation</p>
+                    <p className="text-sm text-muted-foreground">{currentFarm.irrigationMethod}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+        </div>
 
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="font-headline">Field Map</CardTitle>
-            <CardDescription>Visual representation of your fields.</CardDescription>
+            <CardTitle className="font-headline">Farm Map</CardTitle>
           </CardHeader>
           <CardContent>
-            {mapImage && (
-              <div className="aspect-video w-full overflow-hidden rounded-lg border">
-                <Image
-                  src={mapImage.imageUrl}
-                  alt={mapImage.description}
-                  data-ai-hint={mapImage.imageHint}
-                  width={800}
-                  height={450}
-                  className="h-full w-full object-cover"
-                />
+            {isLoaded ? (
+              <div style={mapContainerStyle}>
+                <GoogleMap
+                  mapContainerStyle={{ width: '100%', height: '100%' }}
+                  center={center}
+                  zoom={14}
+                >
+                  {farms.map(farm => (
+                    <Marker 
+                      key={farm.id}
+                      position={{ lat: farm.location.coordinates.latitude, lng: farm.location.coordinates.longitude }}
+                      onClick={() => handleFarmSelect(farm)}
+                      title={farm.name}
+                    />
+                  ))}
+                </GoogleMap>
               </div>
+            ) : (
+              <Skeleton style={mapContainerStyle} />
             )}
           </CardContent>
         </Card>
       </div>
       
       <Card>
-        <CardHeader>
-          <CardTitle className="font-headline">Crops</CardTitle>
-          <CardDescription>Status and metrics for all crops on {farm.name}.</CardDescription>
+        <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+                <CardTitle className="font-headline">Crops on {currentFarm.name}</CardTitle>
+                <CardDescription>Status and metrics for all crops on this farm.</CardDescription>
+            </div>
+            <Button asChild size="sm">
+                <Link href={`/dashboard/add-crop?farmId=${currentFarm.id}`}>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Add Crop
+                </Link>
+            </Button>
         </CardHeader>
         <CardContent>
           {isLoadingCrops ? <Skeleton className="h-40 w-full" /> :
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Crop Type</TableHead>
-                <TableHead className="text-center">Health Status</TableHead>
-                <TableHead className="text-right">Moisture</TableHead>
-                <TableHead className="text-right">Temperature</TableHead>
-                <TableHead className="text-right">Yield Est.</TableHead>
-                <TableHead className="text-right">Next Irrigation</TableHead>
+                <TableHead>Crop Name</TableHead>
+                <TableHead>Planting Date</TableHead>
+                <TableHead>Expected Harvest</TableHead>
+                <TableHead>Yield Estimate</TableHead>
+                <TableHead>Irrigation</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {crops && crops.map((crop) => (
                 <TableRow key={crop.id}>
-                  <TableCell className="font-medium">{crop.type}</TableCell>
-                  <TableCell className="text-center">
-                    <Badge variant={getHealthStatusBadgeVariant(crop.healthStatus)}>{crop.healthStatus}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right font-mono flex items-center justify-end gap-2">
-                    <Droplets className="h-4 w-4 text-muted-foreground" />
-                    {crop.soilMoisture}%
-                  </TableCell>
-                  <TableCell className="text-right font-mono flex items-center justify-end gap-2">
-                    <Thermometer className="h-4 w-4 text-muted-foreground" />
-                    {crop.temperature}°C
-                  </TableCell>
-                  <TableCell className="text-right font-mono">{crop.yieldEstimate} t/ha</TableCell>
-                  <TableCell className="text-right font-mono flex items-center justify-end gap-2">
-                    <Calendar className="h-4 w-4 text-muted-foreground" />
-                    {crop.nextIrrigationDue && format(new Date(crop.nextIrrigationDue.seconds * 1000), 'MMM dd')}
-                  </TableCell>
+                  <TableCell className="font-medium">{crop.cropName}</TableCell>
+                  <TableCell>{crop.plantingDate && format(new Date(crop.plantingDate.seconds * 1000), 'MMM d, yyyy')}</TableCell>
+                  <TableCell>{crop.expectedHarvest && format(new Date(crop.expectedHarvest.seconds * 1000), 'MMM d, yyyy')}</TableCell>
+                  <TableCell>{crop.yieldEstimate} t/ha</TableCell>
+                  <TableCell>{crop.irrigationFrequency}</TableCell>
                 </TableRow>
               ))}
-              {!crops?.length && <TableRow><TableCell colSpan={6} className="text-center">No crops added yet.</TableCell></TableRow>}
+              {!crops?.length && <TableRow><TableCell colSpan={5} className="text-center h-24">No crops added to this farm yet.</TableCell></TableRow>}
             </TableBody>
           </Table>
           }

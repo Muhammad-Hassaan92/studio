@@ -24,14 +24,23 @@
         "location": {
           "type": "object",
           "properties": {
-            "lat": { "type": "number", "description": "Latitude of the farm." },
-            "lng": { "type": "number", "description": "Longitude of the farm." }
+            "coordinates": {
+              "type": "object",
+              "description": "Firestore GeoPoint of the farm's location.",
+              "properties": {
+                "latitude": { "type": "number" },
+                "longitude": { "type": "number" }
+              }
+            },
+            "address": { "type": "string", "description": "Readable address of the farm." }
           }
         },
+        "area": { "type": "number", "description": "The total area of the farm in acres." },
         "soilType": { "type": "string", "description": "Primary soil type of the farm." },
-        "irrigationMethod": { "type": "string", "description": "Primary irrigation method used." }
+        "irrigationMethod": { "type": "string", "description": "Primary irrigation method used." },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["ownerId", "name"]
+      "required": ["ownerId", "name", "location"]
     },
     "Crop": {
         "title": "Crop",
@@ -39,14 +48,15 @@
         "description": "Represents a specific crop being cultivated on a farm.",
         "properties": {
             "farmId": { "type": "string", "description": "The ID of the farm where the crop is located." },
-            "type": { "type": "string", "description": "The type of crop.", "enum": ["Wheat", "Corn", "Cotton", "Rice"] },
-            "soilMoisture": { "type": "number", "description": "Current soil moisture level (percentage)." },
-            "temperature": { "type": "number", "description": "Current soil/air temperature around the crop (Celsius)." },
+            "ownerId": { "type": "string", "description": "The UID of the user who owns the farm and crop." },
+            "cropName": { "type": "string", "description": "The name of the crop." },
+            "plantingDate": { "type": "string", "format": "date-time", "description": "When the crop was planted." },
+            "expectedHarvest": { "type": "string", "format": "date-time", "description": "When the crop is expected to be harvested." },
             "yieldEstimate": { "type": "number", "description": "Estimated yield in tons per hectare." },
-            "nextIrrigationDue": { "type": "string", "format": "date-time", "description": "Timestamp for the next scheduled irrigation." },
-            "healthStatus": { "type": "string", "description": "Overall health status of the crop.", "enum": ["Healthy", "Needs Attention", "Critical"] }
+            "irrigationFrequency": { "type": "string", "description": "How often the crop is irrigated." },
+            "createdAt": { "type": "string", "format": "date-time" }
         },
-        "required": ["farmId", "type", "healthStatus"]
+        "required": ["farmId", "ownerId", "cropName"]
     },
     "Advisory": {
       "title": "Advisory",
@@ -88,9 +98,9 @@
       "schema": { "$ref": "#/entities/Farm" },
       "description": "Collection of all farms in the system."
     },
-    "/crops/{cropId}": {
+    "/farms/{farmId}/crops/{cropId}": {
       "schema": { "$ref": "#/entities/Crop" },
-      "description": "Collection of all crops being tracked."
+      "description": "Subcollection of crops for a specific farm."
     },
     "/advisories/{advisoryId}": {
       "schema": { "$ref": "#/entities/Advisory" },

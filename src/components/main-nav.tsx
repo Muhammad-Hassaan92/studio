@@ -12,6 +12,7 @@ import {
   Droplets,
   MessageSquare,
   Settings,
+  PlusCircle,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -19,6 +20,7 @@ import { usePathname } from 'next/navigation';
 const menuItems = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { href: '/dashboard/farm', label: 'My Farm', icon: Tractor },
+  { href: '/dashboard/add-crop', label: 'Add Crop', icon: PlusCircle },
   { href: '/dashboard/health', label: 'Crop Health', icon: HeartPulse },
   { href: '/dashboard/alerts', label: 'Irrigation Alerts', icon: Droplets },
   { href: '/dashboard/advisory', label: 'Advisory Feed', icon: MessageSquare },

@@ -10,8 +10,8 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Logo } from '@/components/logo';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth, useFirestore, setDocumentNonBlocking, useUser } from '@/firebase';
-import { doc, serverTimestamp } from 'firebase/firestore';
+import { useAuth, useFirestore, useUser } from '@/firebase';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 import { updateProfile } from 'firebase/auth';
 
@@ -36,7 +36,9 @@ export default function SetupPage() {
 
     try {
       // Update Firebase Auth profile
-      await updateProfile(user, { displayName: name });
+      if (user.displayName !== name) {
+        await updateProfile(user, { displayName: name });
+      }
 
       // Create user document in Firestore
       const userRef = doc(firestore, 'users', user.uid);
@@ -49,9 +51,8 @@ export default function SetupPage() {
         preferredLanguage: 'en',
       };
       
-      // Using the non-blocking version to avoid awaiting here.
-      // The on-page logic will react to the data change.
-      setDocumentNonBlocking(userRef, userData, { merge: true });
+      // Wait for the document to be set before redirecting
+      await setDoc(userRef, userData, { merge: true });
 
       toast({ title: 'Profile Created!', description: "Your profile has been set up successfully." });
       router.push('/dashboard');
@@ -96,7 +97,7 @@ export default function SetupPage() {
                 <RadioGroup 
                     value={role} 
                     onValueChange={(value: 'farmer' | 'advisor' | 'admin') => setRole(value)} 
-                    className="flex gap-4"
+                    className="flex flex-wrap gap-4"
                 >
                   <div className="flex items-center space-x-2">
                     <RadioGroupItem value="farmer" id="role-farmer" />

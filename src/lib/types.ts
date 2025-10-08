@@ -26,7 +26,7 @@ export type Farm = {
 export type Crop = {
   id: string; // Document ID
   farmId: string;
-  ownerId: string;
+  ownerId: string; // UID of the user who owns this crop/farm
   cropName: string;
   plantingDate: Timestamp;
   expectedHarvest: Timestamp;

@@ -10,16 +10,16 @@
     },
     {
       "collectionGroup": "crops",
-      "queryScope": "COLLECTION",
+      "queryScope": "COLLECTION_GROUP",
       "fields": [
-        { "fieldPath": "farmId", "order": "ASCENDING" }
+        { "fieldPath": "ownerId", "order": "ASCENDING" }
       ]
     },
      {
       "collectionGroup": "crops",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "ownerId", "order": "ASCENDING" }
+        { "fieldPath": "farmId", "order": "ASCENDING" }
       ]
     },
     {

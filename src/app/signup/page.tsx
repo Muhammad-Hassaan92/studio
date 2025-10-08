@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -9,10 +10,18 @@ import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/logo';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { createUserWithEmailAndPassword, updateProfile, User } from 'firebase/auth';
 import { doc, serverTimestamp } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 import Link from 'next/link';
+
+const createSession = async (idToken: string) => {
+  await fetch('/api/auth/session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken }),
+  });
+};
 
 export default function SignupPage() {
   const router = useRouter();
@@ -48,6 +57,9 @@ export default function SignupPage() {
       };
       
       setDocumentNonBlocking(userRef, userData, { merge: true });
+      
+      const idToken = await user.getIdToken();
+      await createSession(idToken);
 
       toast({ title: 'Account Created!', description: "You have been successfully signed up." });
       router.push('/dashboard');

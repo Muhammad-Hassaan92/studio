@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -19,6 +20,10 @@ import { signOut } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from './ui/skeleton';
 
+const clearSession = async () => {
+  await fetch('/api/auth/session', { method: 'DELETE' });
+};
+
 export function UserNav() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
@@ -28,6 +33,7 @@ export function UserNav() {
   const handleLogout = async () => {
     try {
       await signOut(auth);
+      await clearSession();
       toast({ title: 'Logged Out', description: 'You have been successfully logged out.' });
       router.push('/');
     } catch (error: any) {

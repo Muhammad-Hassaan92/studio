@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -10,7 +11,7 @@ import { Logo } from '@/components/logo';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/firebase';
-import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, User } from 'firebase/auth';
 import { Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -38,6 +39,14 @@ function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
   );
 }
 
+const createSession = async (idToken: string) => {
+  await fetch('/api/auth/session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken }),
+  });
+};
+
 export default function LoginPage() {
   const router = useRouter();
   const auth = useAuth();
@@ -46,14 +55,20 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  
+  const handleLoginSuccess = async (user: User) => {
+    const idToken = await user.getIdToken();
+    await createSession(idToken);
+    toast({ title: 'Login Successful', description: "Welcome back!" });
+    router.push('/dashboard');
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      toast({ title: 'Login Successful', description: "Welcome back!" });
-      router.push('/dashboard');
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      await handleLoginSuccess(userCredential.user);
     } catch (error: any) {
       console.error(error);
       toast({
@@ -70,9 +85,8 @@ export default function LoginPage() {
     setIsGoogleLoading(true);
     const provider = new GoogleAuthProvider();
     try {
-      await signInWithPopup(auth, provider);
-      toast({ title: 'Login Successful', description: "Welcome back!" });
-      router.push('/dashboard');
+      const userCredential = await signInWithPopup(auth, provider);
+      await handleLoginSuccess(userCredential.user);
     } catch (error: any) {
       console.error(error);
       toast({

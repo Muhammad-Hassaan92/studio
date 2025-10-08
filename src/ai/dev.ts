@@ -1,1 +1,7 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/generate-crop-advisory.ts';
+import '@/ai/flows/automate-irrigation-alerts.ts';
+import '@/ai/flows/summarize-yield-data.ts';
+import '@/ai/flows/translate-advisory.ts';

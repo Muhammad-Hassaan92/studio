@@ -1,10 +1,11 @@
+"use client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { mockAdvisories, mockAlerts, mockCrops, mockFarms, mockUser } from "@/lib/data";
-import { ArrowUpRight, Droplets, Leaf, MessageSquare, AlertTriangle, BarChart, Calendar } from "lucide-react";
+import { ArrowUpRight, Droplets, Leaf, MessageSquare, AlertTriangle, BarChart as BarChartIcon, Calendar } from "lucide-react";
 import Link from "next/link";
-import { Bar, BarChart as RechartBar, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
+import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
 import { ChartConfig, ChartContainer, ChartTooltipContent } from "@/components/ui/chart";
 
 const chartData = [
@@ -66,7 +67,7 @@ export default function DashboardPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Estimated Yield</CardTitle>
-            <BarChart className="h-4 w-4 text-muted-foreground" />
+            <BarChartIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalYield} tons</div>
@@ -114,12 +115,12 @@ export default function DashboardPage() {
           <CardContent className="pl-2">
              <ChartContainer config={chartConfig} className="h-[250px] w-full">
               <ResponsiveContainer>
-                <RechartBar data={chartData}>
+                <BarChart data={chartData}>
                   <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
                   <YAxis tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
                   <Tooltip cursor={false} content={<ChartTooltipContent />} />
                   <Bar dataKey="yield" fill="var(--color-yield)" radius={4} />
-                </RechartBar>
+                </BarChart>
               </ResponsiveContainer>
             </ChartContainer>
           </CardContent>

@@ -1,0 +1,75 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user in the SmartAgro Advisor application.",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Unique identifier for the user (Firebase UID).",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string",
+          "description": "The user's full name."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "The user's role in the application (farmer, advisor, or admin).",
+          "format": "string"
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "description": "The user's preferred language (e.g., en, ur).",
+          "format": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "email",
+        "role",
+        "createdAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information.  Includes 'role' field for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The Firebase Authentication UID of the user."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore data structure is designed to support the SmartAgro Advisor application, focusing on secure user authentication and role-based access control.  Authorization Independence is achieved by storing the user's role directly within the user document in the `users` collection, eliminating the need for security rules to perform costly `get()` operations to determine a user's role. The design also addresses the QAPs (Rules are not Filters) principle. All user documents within the `users` collection have the same security requirements (authentication required, role-based access), enabling efficient `list` operations restricted to authenticated users and specific roles."
+  }
+}

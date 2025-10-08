@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { User } from 'firebase/auth';
 import { collection, query, where } from 'firebase/firestore';
@@ -70,7 +71,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   }, [firestore, user]);
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
-  const farmIds = useMemoFirebase(() => farms?.map(f => f.id) || [], [farms]);
+  const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
 
   const cropsQuery = useMemoFirebase(() => {
     if (farmIds.length === 0) return null;
@@ -217,7 +218,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
                 <div key={crop.id} className="flex items-center">
                   <Leaf className={`h-5 w-5 mr-3 ${getHealthStatusColor(crop.healthStatus)}`} />
                   <div className="flex-1">
-                    <p className="font-medium">{crop.type}</p>
+                    <p className="font-medium">{crop.cropName}</p>
                     <p className={`text-sm ${getHealthStatusColor(crop.healthStatus)}`}>{crop.healthStatus}</p>
                   </div>
                   <div className="text-right">

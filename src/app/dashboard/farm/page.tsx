@@ -22,19 +22,18 @@ const mapContainerStyle = {
 };
 
 export default function FarmPage() {
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const [selectedFarm, setSelectedFarm] = useState<Farm | null>(null);
 
   const farmsQuery = useMemoFirebase(() => {
-    if (!user) return null;
+    if (isUserLoading || !user) return null;
     return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
-  }, [firestore, user]);
+  }, [firestore, user, isUserLoading]);
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
   const cropsQuery = useMemoFirebase(() => {
     if (!selectedFarm) return null;
-    // Correctly reference the subcollection
     const farmId = selectedFarm.id;
     return query(collection(firestore, `farms/${farmId}/crops`));
   }, [firestore, selectedFarm]);
@@ -65,7 +64,7 @@ export default function FarmPage() {
   }, [selectedFarm, farms]);
 
 
-  if (isLoadingFarms) {
+  if (isLoadingFarms || isUserLoading) {
     return (
       <div className="flex flex-col gap-8">
         <Skeleton className="h-8 w-1/3" />

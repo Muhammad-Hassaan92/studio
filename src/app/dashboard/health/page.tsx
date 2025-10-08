@@ -23,13 +23,13 @@ const getHealthColor = (yieldEst: number) => {
 };
 
 export default function HealthPage() {
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
 
   const cropsQuery = useMemoFirebase(() => {
-    if (!user) return null;
+    if (isUserLoading || !user) return null;
     return query(collectionGroup(firestore, 'crops'), where('ownerId', '==', user.uid));
-  }, [firestore, user]);
+  }, [firestore, user, isUserLoading]);
   const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
 
   const chartData = useMemo(() => {
@@ -39,6 +39,8 @@ export default function HealthPage() {
       fill: getHealthColor(crop.yieldEstimate),
     })) || [];
   }, [crops]);
+
+  const isLoading = isLoadingCrops || isUserLoading;
 
   return (
     <div className="flex flex-col gap-8">
@@ -53,7 +55,7 @@ export default function HealthPage() {
           <CardDescription>Estimated yield (in tons per hectare) for each crop you are managing.</CardDescription>
         </CardHeader>
         <CardContent>
-          {isLoadingCrops ? (
+          {isLoading ? (
             <Skeleton className="h-[400px] w-full" />
           ) : crops && crops.length > 0 ? (
             <ResponsiveContainer width="100%" height={400}>
@@ -75,7 +77,7 @@ export default function HealthPage() {
         </CardContent>
       </Card>
 
-      {isLoadingCrops ? (
+      {isLoading ? (
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-64 w-full" />)}
         </div>

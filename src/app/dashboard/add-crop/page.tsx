@@ -22,7 +22,7 @@ export default function AddCropPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const firestore = useFirestore();
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const { toast } = useToast();
   
   const [selectedFarmId, setSelectedFarmId] = useState(searchParams.get('farmId') || '');
@@ -34,9 +34,9 @@ export default function AddCropPage() {
   const [isLoading, setIsLoading] = useState(false);
 
   const farmsQuery = useMemoFirebase(() => {
-    if (!user) return null;
+    if (isUserLoading || !user) return null;
     return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
-  }, [firestore, user]);
+  }, [firestore, user, isUserLoading]);
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
   const handleAddCrop = async (e: React.FormEvent) => {
@@ -107,7 +107,7 @@ export default function AddCropPage() {
                   <SelectValue placeholder="Select a farm..." />
                 </SelectTrigger>
                 <SelectContent>
-                  {isLoadingFarms ? <SelectItem value="loading" disabled>Loading farms...</SelectItem> :
+                  {isLoadingFarms || isUserLoading ? <SelectItem value="loading" disabled>Loading farms...</SelectItem> :
                    farms?.map(farm => <SelectItem key={farm.id} value={farm.id}>{farm.name}</SelectItem>)}
                 </SelectContent>
               </Select>
@@ -172,7 +172,7 @@ export default function AddCropPage() {
                 </div>
             </div>
 
-            <Button type="submit" className="w-full font-bold" disabled={isLoading || isLoadingFarms}>
+            <Button type="submit" className="w-full font-bold" disabled={isLoading || isLoadingFarms || isUserLoading}>
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Add Crop
             </Button>

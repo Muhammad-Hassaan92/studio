@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { IrrigationAlert, Farm, WithId } from "@/lib/types";
 import { AlertTriangle } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { useMemo } from 'react';
 
 const getSeverityStyles = (severity: 'Low' | 'Medium' | 'High') => {
   switch (severity) {
@@ -61,12 +62,12 @@ export default function AlertsPage() {
   }, [firestore, user]);
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
-  const farmIds = useMemoFirebase(() => farms?.map(f => f.id) || [], [farms]);
+  const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
 
   const alertsQuery = useMemoFirebase(() => {
-    if (farmIds.length === 0) return null;
+    if (!user || farmIds.length === 0) return null;
     return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'));
-  }, [firestore, farmIds]);
+  }, [firestore, user, farmIds]);
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
 
   const isLoading = isLoadingFarms || isLoadingAlerts;

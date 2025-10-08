@@ -103,7 +103,7 @@ export default function AddCropPage() {
             <div className="space-y-2">
               <Label htmlFor="farm">Farm</Label>
               <Select onValueChange={setSelectedFarmId} defaultValue={selectedFarmId} required>
-                <SelectTrigger id="farm" disabled={isLoadingFarms}>
+                <SelectTrigger id="farm" disabled={isLoadingFarms || !user}>
                   <SelectValue placeholder="Select a farm..." />
                 </SelectTrigger>
                 <SelectContent>

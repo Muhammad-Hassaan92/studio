@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Badge } from "@/components/ui/badge";
@@ -21,12 +21,12 @@ export function AdvisoryList() {
   }, [firestore, user]);
   const { data: farms } = useCollection<Farm>(farmsQuery);
 
-  const farmIds = useMemoFirebase(() => farms?.map(f => f.id) || [], [farms]);
+  const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
 
   const advisoriesQuery = useMemoFirebase(() => {
-    if (farmIds.length === 0) return null;
+    if (!user || farmIds.length === 0) return null;
     return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'));
-  }, [firestore, farmIds]);
+  }, [firestore, user, farmIds]);
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
 
   const handlePlay = (id: string, message: string) => {

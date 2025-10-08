@@ -5,7 +5,7 @@ import { collectionGroup, query, where } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from '@/components/ui/skeleton';
 import { Crop } from '@/lib/types';
-import { Leaf, Droplets, Thermometer } from "lucide-react";
+import { Leaf, Droplets } from "lucide-react";
 import {
   BarChart,
   Bar,
@@ -13,8 +13,8 @@ import {
   YAxis,
   Tooltip,
   ResponsiveContainer,
-  Legend,
-} from "recharts"
+} from "recharts";
+import { useMemo } from 'react';
 
 const getHealthColor = (yieldEst: number) => {
   if (yieldEst > 8) return "hsl(var(--primary))";
@@ -32,7 +32,7 @@ export default function HealthPage() {
   }, [firestore, user]);
   const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
 
-  const chartData = useMemoFirebase(() => {
+  const chartData = useMemo(() => {
     return crops?.map(crop => ({
       name: crop.cropName,
       yield: crop.yieldEstimate,

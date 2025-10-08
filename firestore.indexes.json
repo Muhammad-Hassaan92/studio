@@ -15,6 +15,13 @@
         { "fieldPath": "farmId", "order": "ASCENDING" }
       ]
     },
+     {
+      "collectionGroup": "crops",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ownerId", "order": "ASCENDING" }
+      ]
+    },
     {
       "collectionGroup": "alerts",
       "queryScope": "COLLECTION",

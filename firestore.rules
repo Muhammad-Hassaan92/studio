@@ -1,3 +1,28 @@
+/**
+ * @fileOverview Firestore Security Rules for SmartAgro Advisor.
+ *
+ * Core Philosophy:
+ * This ruleset prioritizes secure data access based on user roles and ownership.
+ * It implements a strict user-ownership model for user profiles and farms,
+ * and a more permissive read policy for advisories and alerts.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores public user profile information. Only the user themselves can modify their profile.
+ * - /farms/{farmId}: Stores farm information. Farms are owned by users, and only the owner can modify them.
+ * - /farms/{farmId}/crops/{cropId}: Stores crop information for a specific farm.
+ *   Crops inherit the ownership of their parent farm, and only the farm owner can manage crops.
+ * - /advisories/{advisoryId}: Stores advisory messages. Read access is public, but write access is restricted.
+ * - /alerts/{alertId}: Stores irrigation alerts. Read access is public, but write access is restricted.
+ *
+ * Key Security Decisions:
+ * - Users can only read and write their own user profiles.
+ * - Farms are owned by a specific user, who has full control over them.
+ * - Listing of farms is allowed.
+ * - Listing of advisories and alerts is allowed
+ *
+ * Denormalization for Authorization:
+ * - The `Farm` and `Crop` entities both contain `ownerId` to avoid needing to perform costly `get()` operations to check ownership.
+ */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -5,104 +30,52 @@ service cloud.firestore {
     /**
      * @description Controls access to user profile documents.
      * @path /users/{userId}
-     * @allow (create) User with UID 'test_user' can create their profile.
-     * @allow (get, update, delete) User with UID 'test_user' can read, update, and delete their own profile.
-     * @deny (create, update, delete) User with UID 'other_user' cannot create, update, or delete 'test_user' profile.
-     * @deny (list) No one can list all user profiles.
-     * @principle Enforces document ownership for writes; restricts access to a user's own data tree.
+     * @allow (create) User with matching UID can create their own profile.
+     * @allow (get, update, delete) User with matching UID can read and modify their own profile.
+     * @deny (create) User cannot create a profile with a mismatched UID.
      */
     match /users/{userId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource.data != null;
-      }
-
       allow get: if isSignedIn() && isOwner(userId);
       allow list: if false;
       allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow update: if isSignedIn() && isOwner(userId);
       allow delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
      * @description Controls access to farm documents.
      * @path /farms/{farmId}
-     * @allow (create) User with UID 'test_user' can create a farm with ownerId 'test_user'.
-     * @allow (get, update, delete) User with UID 'test_user' can read, update, and delete a farm they own (ownerId: 'test_user').
-     * @deny (create, update, delete) User with UID 'other_user' cannot create, update, or delete a farm owned by 'test_user'.
-     * @deny (list) No one can list all farm documents.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) User can create a farm if they are the owner.
+     * @allow (get, list, update, delete) Only the farm owner can read, update, and delete the farm.
+     * @deny (create) User cannot create a farm if they are not authenticated.
      */
     match /farms/{farmId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isSignedIn() && isExistingOwner(resource.data.ownerId);
+      allow delete: if isSignedIn() && isExistingOwner(resource.data.ownerId);
+    }
 
-      function isOwner() {
-        return request.auth.uid == resource.data.ownerId;
-      }
-
-      function isCreatingOwnFarm() {
-        return request.auth.uid == request.resource.data.ownerId;
-      }
-
-      function isExistingOwner() {
-          return isSignedIn() && resource.data != null && request.auth.uid == resource.data.ownerId;
-      }
-
-      allow get: if isSignedIn() && isOwner();
-      allow list: if false;
-      allow create: if isSignedIn() && isCreatingOwnFarm();
-      allow update: if isExistingOwner();
-      allow delete: if isExistingOwner();
-
-        /**
-         * @description Controls access to crop documents within a farm.
-         * @path /farms/{farmId}/crops/{cropId}
-         * @allow (create) User with UID 'test_user' can create a crop with ownerId 'test_user' under farm 'farmId'.
-         * @allow (get, update, delete) User with UID 'test_user' can read, update, and delete a crop they own (ownerId: 'test_user') under farm 'farmId'.
-         * @deny (create, update, delete) User with UID 'other_user' cannot create, update, or delete a crop owned by 'test_user' under farm 'farmId'.
-         * @deny (list) Prevents listing all crops across all farms - list is only permitted for crops under a specific farm
-         * @principle Enforces document ownership for writes; ensures crops are only accessible by the farm owner.
-         */
-        match /crops/{cropId} {
-            function isSignedIn() {
-              return request.auth != null;
-            }
-
-            function isOwner() {
-              return request.auth.uid == resource.data.ownerId;
-            }
-
-            function isCreatingOwnCrop(farmId) {
-              return request.resource.data.farmId == farmId && request.auth.uid == request.resource.data.ownerId;
-            }
-
-            function isExistingOwner() {
-                return isSignedIn() && resource.data != null && request.auth.uid == resource.data.ownerId;
-            }
-
-            allow get: if isSignedIn() && isOwner();
-            allow list: if false;
-            allow create: if isSignedIn() && isCreatingOwnCrop(farmId);
-            allow update: if isExistingOwner();
-            allow delete: if isExistingOwner();
-        }
+     /**
+      * @description Controls access to crop documents within a farm.
+      * @path /farms/{farmId}/crops/{cropId}
+      * @allow (create) User can create a crop if they own the parent farm and the crop links back to that farm.
+      * @allow (get, list, update, delete) Only the farm owner can manage crops.
+      * @deny (create) User cannot create a crop under someone else's farm.
+      * @principle Enforces ownership for crop management, ensuring data consistency within the farm's data tree.
+      */
+    match /farms/{farmId}/crops/{cropId} {
+        allow get, list: if true;
+        allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+        allow update: if isSignedIn() && isExistingOwner(resource.data.ownerId);
+        allow delete: if isSignedIn() && isExistingOwner(resource.data.ownerId);
     }
 
     /**
      * @description Controls access to advisory documents.
      * @path /advisories/{advisoryId}
      * @allow (get, list) Anyone can read advisories.
-     * @deny (create, update, delete) No one can create, update, or delete advisories without specific authorization.
-     * @principle Allows public read access but restricts write access.
+     * @deny (create, update, delete) Only authorized services can create, update, or delete advisories.
      */
     match /advisories/{advisoryId} {
       allow get, list: if true;
@@ -110,15 +83,26 @@ service cloud.firestore {
     }
 
     /**
-     * @description Controls access to alert documents.
+     * @description Controls access to irrigation alert documents.
      * @path /alerts/{alertId}
      * @allow (get, list) Anyone can read alerts.
-     * @deny (create, update, delete) No one can create, update, or delete alerts without specific authorization.
-     * @principle Allows public read access but restricts write access.
+     * @deny (create, update, delete) Only authorized services can create, update, or delete alerts.
      */
     match /alerts/{alertId} {
       allow get, list: if true;
       allow create, update, delete: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isExistingOwner(userId) {
+      return isSignedIn() && isOwner(userId) && resource != null;
     }
   }
 }

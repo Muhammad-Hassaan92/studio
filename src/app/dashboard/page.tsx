@@ -2,8 +2,9 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { mockAdvisories, mockAlerts, mockCrops, mockFarms, mockUser } from "@/lib/data";
-import { ArrowUpRight, Droplets, Leaf, MessageSquare, AlertTriangle, BarChart as BarChartIcon, Calendar } from "lucide-react";
+import { mockAdvisories, mockAlerts, mockCrops, mockFarms } from "@/lib/data";
+import { useUser } from '@/firebase';
+import { ArrowUpRight, Droplets, Leaf, MessageSquare, AlertTriangle, BarChart as BarChartIcon } from "lucide-react";
 import Link from "next/link";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
 import { ChartConfig, ChartContainer, ChartTooltipContent } from "@/components/ui/chart";
@@ -51,7 +52,7 @@ const getAlertSeverityColor = (severity: string) => {
 };
 
 export default function DashboardPage() {
-  const user = mockUser;
+  const { user } = useUser();
   const farm = mockFarms[0];
   const totalYield = mockCrops.reduce((sum, crop) => sum + crop.yieldEstimate, 0).toFixed(1);
   const attentionCrops = mockCrops.filter(crop => crop.healthStatus !== 'Healthy').length;
@@ -59,7 +60,7 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="font-headline text-3xl font-bold tracking-tight">Welcome, {user.name.split(' ')[0]}!</h1>
+        <h1 className="font-headline text-3xl font-bold tracking-tight">Welcome, {user?.displayName?.split(' ')[0] || 'Farmer'}!</h1>
         <p className="text-muted-foreground">Here’s a summary of your farm today.</p>
       </div>
 

@@ -1,11 +1,14 @@
-export type User = {
-  id: string;
+import { Timestamp } from 'firebase/firestore';
+
+export type UserProfile = {
+  uid: string;
   name: string;
   email: string;
-  avatarUrl: string;
-  role: 'Farmer' | 'Advisor' | 'Admin';
-  preferredLanguage: 'en' | 'ur';
+  role: 'farmer' | 'advisor' | 'admin';
+  preferredLanguage?: 'en' | 'ur';
+  createdAt: Timestamp;
 };
+
 
 export type Farm = {
   id: string;
@@ -41,7 +44,7 @@ export type IrrigationAlert = {
 };
 
 export type Advisory = {
-  id: string;
+  id:string;
   title: string;
   message: string;
   timestamp: string; // ISO date string

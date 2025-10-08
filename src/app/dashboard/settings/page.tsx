@@ -1,12 +1,14 @@
+'use client';
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { mockUser } from "@/lib/data";
+import { useUser } from '@/firebase';
 
 export default function SettingsPage() {
-  const user = mockUser;
+  const { user } = useUser();
 
   return (
     <div className="flex flex-col gap-8">
@@ -25,11 +27,11 @@ export default function SettingsPage() {
             <form className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="name">Full Name</Label>
-                <Input id="name" defaultValue={user.name} />
+                <Input id="name" defaultValue={user?.displayName || ''} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">Email Address</Label>
-                <Input id="email" type="email" defaultValue={user.email} />
+                <Input id="email" type="email" defaultValue={user?.email || ''} readOnly />
               </div>
               <Button className="w-full sm:w-auto">Save Changes</Button>
             </form>
@@ -45,7 +47,7 @@ export default function SettingsPage() {
             <form className="space-y-6">
               <div className="space-y-3">
                 <Label>Language</Label>
-                <RadioGroup defaultValue={user.preferredLanguage} className="flex gap-4">
+                <RadioGroup defaultValue={'en'} className="flex gap-4">
                   <div className="flex items-center space-x-2">
                     <RadioGroupItem value="en" id="lang-en" />
                     <Label htmlFor="lang-en">English</Label>

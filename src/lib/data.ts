@@ -1,7 +1,9 @@
-import type { User, Farm, Crop, IrrigationAlert, Advisory } from './types';
+import type { Farm, Crop, IrrigationAlert, Advisory } from './types';
 import { subDays, formatISO } from 'date-fns';
 
-export const mockUser: User = {
+// Note: mockUser is no longer the source of truth for the logged-in user.
+// It can be used for prototyping or as a fallback.
+export const mockUser = {
   id: 'user-1',
   name: 'Ahmad Khan',
   email: 'ahmad.khan@example.com',

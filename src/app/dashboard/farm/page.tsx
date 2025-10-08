@@ -38,8 +38,8 @@ export default function FarmPage() {
     const farmId = selectedFarm.id;
     return query(collection(firestore, `farms/${farmId}/crops`));
   }, [firestore, selectedFarm]);
-  const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
-  
+  const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery ?? undefined);
+
   const { isLoaded } = useJsApiLoader({
     id: 'google-map-script',
     googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY!,

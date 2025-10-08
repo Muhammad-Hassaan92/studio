@@ -4,7 +4,7 @@
 import { useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { User } from 'firebase/auth';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, collectionGroup } from 'firebase/firestore';
 import Link from "next/link";
 import { ArrowUpRight, Droplets, Leaf, MessageSquare, AlertTriangle, BarChart as BarChartIcon, PlusCircle, Tractor } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
@@ -76,10 +76,15 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
 
   const cropsQuery = useMemoFirebase(() => {
-    if (isUserLoading || !user || farmIds.length === 0) return null;
-    return query(collection(firestore, 'crops'), where('farmId', 'in', farmIds));
-  }, [firestore, user, farmIds, isUserLoading]);
-  const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
+    if (isUserLoading || !user) return null;
+    return query(
+      collectionGroup(firestore, 'crops'),
+      where('ownerId', '==', user.uid)
+    );
+  }, [firestore, user, isUserLoading]);
+  
+  
+  const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery ?? undefined);
 
   const alertsQuery = useMemoFirebase(() => {
     if (isUserLoading || !user || farmIds.length === 0) return null;

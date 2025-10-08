@@ -24,15 +24,22 @@ export default function DashboardPage() {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
   useEffect(() => {
+    // If auth is done loading and there's no user, redirect to login.
     if (!isUserLoading && !user) {
       router.push('/');
-    } else if (!isProfileLoading && user && !userProfile) {
-      // If user is logged in but has no profile, redirect to setup
+      return;
+    }
+    // If the user exists but the profile is still loading, do nothing.
+    if (user && isProfileLoading) {
+      return;
+    }
+    // If the user exists, profile has loaded, but there is no profile document, redirect to setup.
+    if (user && !isProfileLoading && !userProfile) {
       router.push('/setup');
     }
   }, [user, isUserLoading, userProfile, isProfileLoading, router]);
 
-  if (isUserLoading || isProfileLoading) {
+  if (isUserLoading || (user && isProfileLoading)) {
     return (
       <div className="flex flex-col gap-8">
         <div className="space-y-2">
@@ -54,12 +61,12 @@ export default function DashboardPage() {
   }
 
   if (!userProfile) {
-    // This can happen briefly or if the user profile document doesn't exist.
+    // This state is shown while redirecting or if there's an issue.
     return (
        <div className="flex flex-col gap-8">
         <div>
           <h1 className="font-headline text-3xl font-bold tracking-tight">Welcome!</h1>
-          <p className="text-muted-foreground">Redirecting to complete your profile setup...</p>
+          <p className="text-muted-foreground">Checking your profile...</p>
         </div>
       </div>
     );

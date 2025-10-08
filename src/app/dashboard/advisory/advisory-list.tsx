@@ -17,7 +17,7 @@ export function AdvisoryList() {
   const [currentlyPlaying, setCurrentlyPlaying] = useState<string | null>(null);
 
   const farmsQuery = useMemoFirebase(() => {
-    if (isUserLoading || !user) return null;
+    if (isUserLoading || !user || !firestore) return null;
     return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
   }, [firestore, user, isUserLoading]);
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
@@ -25,7 +25,7 @@ export function AdvisoryList() {
   const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
 
   const advisoriesQuery = useMemoFirebase(() => {
-    if (isUserLoading || !user || farmIds.length === 0) return null;
+    if (isUserLoading || !user || !firestore || farmIds.length === 0) return null;
     return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'));
   }, [firestore, user, farmIds, isUserLoading]);
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);

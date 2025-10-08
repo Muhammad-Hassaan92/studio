@@ -28,13 +28,13 @@ export default function FarmPage() {
   const [selectedFarm, setSelectedFarm] = useState<Farm | null>(null);
 
   const farmsQuery = useMemoFirebase(() => {
-    if (isUserLoading || !user) return null;
+    if (isUserLoading || !user || !firestore) return null;
     return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
   }, [firestore, user, isUserLoading]);
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
   const cropsQuery = useMemoFirebase(() => {
-    if (!selectedFarm) return null;
+    if (!selectedFarm || !firestore) return null;
     const farmId = selectedFarm.id;
     return query(collection(firestore, `farms/${farmId}/crops`));
   }, [firestore, selectedFarm]);

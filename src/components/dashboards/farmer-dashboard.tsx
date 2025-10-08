@@ -68,7 +68,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   const { isUserLoading } = useUser();
 
   const farmsQuery = useMemoFirebase(() => {
-    if (isUserLoading || !user) return null;
+    if (isUserLoading || !user || !firestore) return null;
     return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
   }, [firestore, user, isUserLoading]);
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
@@ -76,7 +76,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
 
   const cropsQuery = useMemoFirebase(() => {
-    if (isUserLoading || !user) return null;
+    if (isUserLoading || !user || !firestore) return null;
     return query(
       collectionGroup(firestore, 'crops'),
       where('ownerId', '==', user.uid)
@@ -87,13 +87,13 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery ?? undefined);
 
   const alertsQuery = useMemoFirebase(() => {
-    if (isUserLoading || !user || farmIds.length === 0) return null;
+    if (isUserLoading || !user || !firestore || farmIds.length === 0) return null;
     return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds));
   }, [firestore, user, farmIds, isUserLoading]);
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
 
   const advisoriesQuery = useMemoFirebase(() => {
-    if (isUserLoading || !user || farmIds.length === 0) return null;
+    if (isUserLoading || !user || !firestore || farmIds.length === 0) return null;
     return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds));
   }, [firestore, user, farmIds, isUserLoading]);
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);

@@ -9,9 +9,9 @@ export type UserProfile = {
   createdAt: Timestamp;
 };
 
-
 export type Farm = {
   id: string;
+  ownerId: string;
   name: string;
   location: {
     lat: number;
@@ -19,7 +19,6 @@ export type Farm = {
   };
   soilType: string;
   irrigationMethod: string;
-  ownerId: string;
 };
 
 export type Crop = {
@@ -29,24 +28,25 @@ export type Crop = {
   soilMoisture: number; // percentage
   temperature: number; // Celsius
   yieldEstimate: number; // tons per hectare
-  nextIrrigationDue: string; // ISO date string
+  nextIrrigationDue: Timestamp;
   healthStatus: 'Healthy' | 'Needs Attention' | 'Critical';
 };
 
 export type IrrigationAlert = {
   id: string;
+  farmId: string;
   cropId: string;
   cropType: Crop['type'];
-  farmName: string;
   message: string;
-  timestamp: string; // ISO date string
+  timestamp: Timestamp;
   severity: 'Low' | 'Medium' | 'High';
 };
 
 export type Advisory = {
-  id:string;
+  id: string;
+  farmId: string;
   title: string;
   message: string;
-  timestamp: string; // ISO date string
+  timestamp: Timestamp;
   source: 'AI' | 'Advisor';
 };

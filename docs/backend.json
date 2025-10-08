@@ -1,63 +1,104 @@
 {
   "entities": {
-    "User": {
-      "title": "User",
+    "UserProfile": {
+      "title": "User Profile",
       "type": "object",
       "description": "Represents a user in the SmartAgro Advisor application.",
       "properties": {
-        "uid": {
-          "type": "string",
-          "description": "Unique identifier for the user (Firebase UID)."
-        },
-        "name": {
-          "type": "string",
-          "description": "The user's full name."
-        },
-        "email": {
-          "type": "string",
-          "description": "The user's email address.",
-          "format": "email"
-        },
-        "role": {
-          "type": "string",
-          "description": "The user's role in the application.",
-          "enum": [
-            "farmer",
-            "advisor",
-            "admin"
-          ]
-        },
-        "preferredLanguage": {
-          "type": "string",
-          "description": "The user's preferred language (e.g., en, ur)."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the user account was created.",
-          "format": "date-time"
-        }
+        "uid": { "type": "string", "description": "Unique identifier for the user (Firebase UID)." },
+        "name": { "type": "string", "description": "The user's full name." },
+        "email": { "type": "string", "description": "The user's email address.", "format": "email" },
+        "role": { "type": "string", "description": "The user's role in the application.", "enum": ["farmer", "advisor", "admin"] },
+        "preferredLanguage": { "type": "string", "description": "The user's preferred language (e.g., en, ur)." },
+        "createdAt": { "type": "string", "description": "Timestamp indicating when the user account was created.", "format": "date-time" }
       },
-      "required": [
-        "uid",
-        "name",
-        "email",
-        "role",
-        "createdAt"
-      ]
+      "required": ["uid", "name", "email", "role", "createdAt"]
+    },
+    "Farm": {
+      "title": "Farm",
+      "type": "object",
+      "description": "Represents a farm managed within the application.",
+      "properties": {
+        "ownerId": { "type": "string", "description": "The UID of the user who owns the farm." },
+        "name": { "type": "string", "description": "The name of the farm." },
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number", "description": "Latitude of the farm." },
+            "lng": { "type": "number", "description": "Longitude of the farm." }
+          }
+        },
+        "soilType": { "type": "string", "description": "Primary soil type of the farm." },
+        "irrigationMethod": { "type": "string", "description": "Primary irrigation method used." }
+      },
+      "required": ["ownerId", "name"]
+    },
+    "Crop": {
+        "title": "Crop",
+        "type": "object",
+        "description": "Represents a specific crop being cultivated on a farm.",
+        "properties": {
+            "farmId": { "type": "string", "description": "The ID of the farm where the crop is located." },
+            "type": { "type": "string", "description": "The type of crop.", "enum": ["Wheat", "Corn", "Cotton", "Rice"] },
+            "soilMoisture": { "type": "number", "description": "Current soil moisture level (percentage)." },
+            "temperature": { "type": "number", "description": "Current soil/air temperature around the crop (Celsius)." },
+            "yieldEstimate": { "type": "number", "description": "Estimated yield in tons per hectare." },
+            "nextIrrigationDue": { "type": "string", "format": "date-time", "description": "Timestamp for the next scheduled irrigation." },
+            "healthStatus": { "type": "string", "description": "Overall health status of the crop.", "enum": ["Healthy", "Needs Attention", "Critical"] }
+        },
+        "required": ["farmId", "type", "healthStatus"]
+    },
+    "Advisory": {
+      "title": "Advisory",
+      "type": "object",
+      "description": "An advisory message or recommendation for a farmer.",
+      "properties": {
+        "farmId": { "type": "string", "description": "The ID of the farm this advisory is for." },
+        "title": { "type": "string", "description": "The title of the advisory." },
+        "message": { "type": "string", "description": "The detailed content of the advisory message." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "When the advisory was created." },
+        "source": { "type": "string", "description": "The origin of the advisory.", "enum": ["AI", "Advisor"] }
+      },
+      "required": ["farmId", "title", "message", "timestamp", "source"]
+    },
+    "IrrigationAlert": {
+      "title": "Irrigation Alert",
+      "type": "object",
+      "description": "An alert regarding irrigation needs for a crop.",
+      "properties": {
+        "farmId": { "type": "string", "description": "The ID of the farm associated with the alert." },
+        "cropId": { "type": "string", "description": "The ID of the crop the alert is for." },
+        "cropType": { "type": "string", "description": "The type of crop." },
+        "message": { "type": "string", "description": "The alert message." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "When the alert was triggered." },
+        "severity": { "type": "string", "enum": ["Low", "Medium", "High"], "description": "The severity level of the alert." }
+      },
+      "required": ["farmId", "cropId", "message", "timestamp", "severity"]
     }
   },
   "auth": {
-    "providers": [
-      "password",
-      "google.com"
-    ]
+    "providers": ["password", "google.com"]
   },
   "firestore": {
     "/users/{userId}": {
-      "schema": {
-        "$ref": "#/entities/User"
-      },
-      "description": "Stores user profile information, including their role for authorization."
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Stores public user profile information."
+    },
+    "/farms/{farmId}": {
+      "schema": { "$ref": "#/entities/Farm" },
+      "description": "Collection of all farms in the system."
+    },
+    "/crops/{cropId}": {
+      "schema": { "$ref": "#/entities/Crop" },
+      "description": "Collection of all crops being tracked."
+    },
+    "/advisories/{advisoryId}": {
+      "schema": { "$ref": "#/entities/Advisory" },
+      "description": "Collection of all advisories generated."
+    },
+    "/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/IrrigationAlert" },
+      "description": "Collection of all irrigation alerts."
     }
   }
 }

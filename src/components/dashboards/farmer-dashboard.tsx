@@ -1,7 +1,8 @@
+
 'use client';
 
 import { useMemo } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { User } from 'firebase/auth';
 import { collection, query, where } from 'firebase/firestore';
 import Link from "next/link";
@@ -31,7 +32,7 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-const getHealthStatusColor = (status: string) => {
+const getHealthStatusColor = (status?: string) => {
   switch (status) {
     case "Healthy":
       return "text-green-600 dark:text-green-400";
@@ -64,34 +65,35 @@ interface FarmerDashboardProps {
 
 export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   const firestore = useFirestore();
+  const { isUserLoading } = useUser();
 
   const farmsQuery = useMemoFirebase(() => {
-    if (!user) return null;
+    if (isUserLoading || !user) return null;
     return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
-  }, [firestore, user]);
+  }, [firestore, user, isUserLoading]);
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
   const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
 
   const cropsQuery = useMemoFirebase(() => {
-    if (farmIds.length === 0) return null;
+    if (isUserLoading || !user || farmIds.length === 0) return null;
     return query(collection(firestore, 'crops'), where('farmId', 'in', farmIds));
-  }, [firestore, farmIds]);
+  }, [firestore, user, farmIds, isUserLoading]);
   const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
 
   const alertsQuery = useMemoFirebase(() => {
-    if (farmIds.length === 0) return null;
+    if (isUserLoading || !user || farmIds.length === 0) return null;
     return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds));
-  }, [firestore, farmIds]);
+  }, [firestore, user, farmIds, isUserLoading]);
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
 
   const advisoriesQuery = useMemoFirebase(() => {
-    if (farmIds.length === 0) return null;
+    if (isUserLoading || !user || farmIds.length === 0) return null;
     return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds));
-  }, [firestore, farmIds]);
+  }, [firestore, user, farmIds, isUserLoading]);
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
   
-  const isLoading = isLoadingFarms;
+  const isLoading = isLoadingFarms || isUserLoading;
 
   if (isLoading) {
       return (

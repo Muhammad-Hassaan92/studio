@@ -11,7 +11,7 @@ import { Logo } from '@/components/logo';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/firebase';
-import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, User } from 'firebase/auth';
+import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, User, fetchSignInMethodsForEmail } from 'firebase/auth';
 import { Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -77,10 +77,14 @@ export default function LoginPage() {
       await handleLoginSuccess(userCredential.user);
     } catch (error: any) {
       console.error(error);
+      let description = 'An unexpected error occurred.';
+      if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password') {
+        description = 'Invalid credentials. Please check your email and password or try another sign-in method.';
+      }
       toast({
         variant: 'destructive',
         title: 'Login Failed',
-        description: error.message || 'An unexpected error occurred.',
+        description,
       });
     } finally {
       setIsLoading(false);

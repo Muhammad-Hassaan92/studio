@@ -40,12 +40,18 @@ function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
 }
 
 const createSession = async (idToken: string) => {
-  await fetch('/api/auth/session', {
+  // The 'fetch' call will trigger the API route, which in turn sets the session cookie.
+  const response = await fetch('/api/auth/session', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ idToken }),
   });
+
+  if (!response.ok) {
+    throw new Error('Failed to create session');
+  }
 };
+
 
 export default function LoginPage() {
   const router = useRouter();
@@ -86,6 +92,8 @@ export default function LoginPage() {
     const provider = new GoogleAuthProvider();
     try {
       const userCredential = await signInWithPopup(auth, provider);
+      // For Google Sign-In, we need to ensure a user profile exists in Firestore.
+      // This is handled in the session API route, which is a good place for it.
       await handleLoginSuccess(userCredential.user);
     } catch (error: any) {
       console.error(error);

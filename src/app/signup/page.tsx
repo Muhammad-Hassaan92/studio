@@ -16,11 +16,16 @@ import { Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
 const createSession = async (idToken: string) => {
-  await fetch('/api/auth/session', {
+  // The 'fetch' call will trigger the API route, which in turn sets the session cookie.
+  const response = await fetch('/api/auth/session', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ idToken }),
   });
+
+  if (!response.ok) {
+    throw new Error('Failed to create session');
+  }
 };
 
 export default function SignupPage() {

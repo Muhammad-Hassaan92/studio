@@ -1,17 +1,18 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, where, collectionGroup, Query } from 'firebase/firestore';
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from '@/components/ui/skeleton';
 import { Farm, Crop } from '@/lib/types';
-import { MapPin, Droplets, Thermometer, Calendar, PlusCircle, ExternalLink } from "lucide-react";
+import { MapPin, Droplets, ExternalLink, PlusCircle } from "lucide-react";
 import { format } from "date-fns";
 import { GoogleMap, useJsApiLoader, Marker } from '@react-google-maps/api';
-import Link from 'next/link';
 
 const mapContainerStyle = {
   width: '100%',
@@ -33,7 +34,9 @@ export default function FarmPage() {
 
   const cropsQuery = useMemoFirebase(() => {
     if (!selectedFarm) return null;
-    return query(collection(firestore, `farms/${selectedFarm.id}/crops`));
+    // Correctly reference the subcollection
+    const farmId = selectedFarm.id;
+    return query(collection(firestore, `farms/${farmId}/crops`));
   }, [firestore, selectedFarm]);
   const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
   
@@ -51,6 +54,9 @@ export default function FarmPage() {
       return { lat: selectedFarm.location.coordinates.latitude, lng: selectedFarm.location.coordinates.longitude };
     }
     if (farms && farms.length > 0) {
+      if (!selectedFarm) {
+        setSelectedFarm(farms[0]);
+      }
       return { lat: farms[0].location.coordinates.latitude, lng: farms[0].location.coordinates.longitude };
     }
     return { lat: 30.3753, lng: 69.3451 }; // Default to Pakistan

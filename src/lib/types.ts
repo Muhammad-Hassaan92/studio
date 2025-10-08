@@ -1,4 +1,4 @@
-import { Timestamp } from 'firebase/firestore';
+import { FieldValue, Timestamp } from 'firebase/firestore';
 
 export type UserProfile = {
   uid: string;
@@ -6,47 +6,45 @@ export type UserProfile = {
   email: string;
   role: 'farmer' | 'advisor' | 'admin';
   preferredLanguage?: 'en' | 'ur';
-  createdAt: Timestamp;
+  createdAt: Timestamp | FieldValue;
 };
 
 export type Farm = {
-  id: string;
+  id: string; // Document ID
   ownerId: string;
   name: string;
-  location: {
-    lat: number;
-    lng: number;
-  };
+  location: { lat: number; lng: number }; // In Firestore, this would be a GeoPoint
   soilType: string;
   irrigationMethod: string;
+  createdAt: Timestamp | FieldValue;
 };
 
 export type Crop = {
-  id: string;
+  id: string; // Document ID
   farmId: string;
-  type: 'Wheat' | 'Corn' | 'Cotton' | 'Rice';
+  type: string;
   soilMoisture: number; // percentage
   temperature: number; // Celsius
   yieldEstimate: number; // tons per hectare
-  nextIrrigationDue: Timestamp;
+  nextIrrigationDue: Timestamp | FieldValue;
   healthStatus: 'Healthy' | 'Needs Attention' | 'Critical';
 };
 
 export type IrrigationAlert = {
-  id: string;
+  id: string; // Document ID
   farmId: string;
   cropId: string;
-  cropType: Crop['type'];
+  cropType: string;
   message: string;
-  timestamp: Timestamp;
+  timestamp: Timestamp | FieldValue;
   severity: 'Low' | 'Medium' | 'High';
 };
 
 export type Advisory = {
-  id: string;
+  id: string; // Document ID
   farmId: string;
   title: string;
   message: string;
-  timestamp: Timestamp;
+  timestamp: Timestamp | FieldValue;
   source: 'AI' | 'Advisor';
 };

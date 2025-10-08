@@ -5,7 +5,7 @@ import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { User } from 'firebase/auth';
 import { collection, query, where } from 'firebase/firestore';
 import Link from "next/link";
-import { ArrowUpRight, Droplets, Leaf, MessageSquare, AlertTriangle, BarChart as BarChartIcon } from "lucide-react";
+import { ArrowUpRight, Droplets, Leaf, MessageSquare, AlertTriangle, BarChart as BarChartIcon, PlusCircle } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -71,33 +71,71 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   }, [firestore, user]);
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
+  const farmIds = useMemoFirebase(() => farms?.map(f => f.id) || [], [farms]);
+
   const cropsQuery = useMemoFirebase(() => {
-    if (!farms || farms.length === 0) return null;
-    const farmIds = farms.map(f => f.id);
+    if (farmIds.length === 0) return null;
     return query(collection(firestore, 'crops'), where('farmId', 'in', farmIds));
-  }, [firestore, farms]);
+  }, [firestore, farmIds]);
   const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
 
   const alertsQuery = useMemoFirebase(() => {
-    if (!farms || farms.length === 0) return null;
-    const farmIds = farms.map(f => f.id);
+    if (farmIds.length === 0) return null;
     return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds));
-  }, [firestore, farms]);
+  }, [firestore, farmIds]);
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
 
   const advisoriesQuery = useMemoFirebase(() => {
-    if (!farms || farms.length === 0) return null;
-    const farmIds = farms.map(f => f.id);
+    if (farmIds.length === 0) return null;
     return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds));
-  }, [firestore, farms]);
+  }, [firestore, farmIds]);
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
   
-  const isLoading = isLoadingFarms || isLoadingCrops || isLoadingAlerts || isLoadingAdvisories;
+  const isLoading = isLoadingFarms;
 
-  const totalYield = crops?.reduce((sum, crop) => sum + crop.yieldEstimate, 0).toFixed(1) || 0;
+  if (isLoading) {
+      return (
+          <div className="flex flex-col gap-8">
+            <div className="space-y-2">
+              <Skeleton className="h-8 w-1/2" />
+              <Skeleton className="h-4 w-3/4" />
+            </div>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+              <Skeleton className="h-28 w-full" />
+              <Skeleton className="h-28 w-full" />
+              <Skeleton className="h-28 w-full" />
+              <Skeleton className="h-28 w-full" />
+            </div>
+          </div>
+      )
+  }
+
+  if (!farms || farms.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-6 rounded-lg border-2 border-dashed p-12 text-center">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+          <Tractor className="h-8 w-8 text-primary" />
+        </div>
+        <div className="space-y-2">
+          <h2 className="font-headline text-2xl font-bold">Welcome to Your Farm Dashboard</h2>
+          <p className="text-muted-foreground">
+            You haven't added any farms yet. Get started by adding your first one.
+          </p>
+        </div>
+        <Button asChild size="lg">
+          <Link href="/dashboard/add-farm">
+            <PlusCircle className="mr-2 h-5 w-5" />
+            Add Your First Farm
+          </Link>
+        </Button>
+      </div>
+    );
+  }
+
+  const totalYield = (crops?.reduce((sum, crop) => sum + crop.yieldEstimate, 0) || 0).toFixed(1);
   const attentionCrops = crops?.filter(crop => crop.healthStatus !== 'Healthy').length || 0;
   const highSeverityAlerts = alerts?.filter(a => a.severity === 'High').length || 0;
-
+  
   return (
     <div className="flex flex-col gap-8">
       <div>
@@ -112,7 +150,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             <BarChartIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            {isLoading ? <Skeleton className="h-8 w-24" /> : <div className="text-2xl font-bold">{totalYield} tons</div>}
+            {isLoadingCrops ? <Skeleton className="h-8 w-24" /> : <div className="text-2xl font-bold">{totalYield} tons</div>}
             <p className="text-xs text-muted-foreground">across {crops?.length || 0} crop types</p>
           </CardContent>
         </Card>
@@ -122,7 +160,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             <Leaf className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            {isLoading ? <Skeleton className="h-8 w-8" /> : <div className="text-2xl font-bold">{attentionCrops}</div>}
+            {isLoadingCrops ? <Skeleton className="h-8 w-8" /> : <div className="text-2xl font-bold">{attentionCrops}</div>}
             <p className="text-xs text-muted-foreground">out of {crops?.length || 0} total crops</p>
           </CardContent>
         </Card>
@@ -132,7 +170,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             <Droplets className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            {isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">+{alerts?.length || 0}</div>}
+            {isLoadingAlerts ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">+{alerts?.length || 0}</div>}
             <p className="text-xs text-muted-foreground">{highSeverityAlerts} high-severity</p>
           </CardContent>
         </Card>
@@ -142,7 +180,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             <MessageSquare className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            {isLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">+{advisories?.filter(a => a.source === "AI").length || 0}</div>}
+            {isLoadingAdvisories ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">+{advisories?.filter(a => a.source === "AI").length || 0}</div>}
             <p className="text-xs text-muted-foreground">generated in the last week</p>
           </CardContent>
         </Card>
@@ -175,8 +213,8 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {isLoading && Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
-              {!isLoading && crops?.map(crop => (
+              {isLoadingCrops && Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
+              {!isLoadingCrops && crops?.map(crop => (
                 <div key={crop.id} className="flex items-center">
                   <Leaf className={`h-5 w-5 mr-3 ${getHealthStatusColor(crop.healthStatus)}`} />
                   <div className="flex-1">
@@ -189,7 +227,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
                   </div>
                 </div>
               ))}
-              {!isLoading && !crops?.length && <p className="text-sm text-muted-foreground text-center py-4">No crops found.</p>}
+              {!isLoadingCrops && !crops?.length && <p className="text-sm text-muted-foreground text-center py-4">No crops found.</p>}
             </div>
           </CardContent>
         </Card>
@@ -212,8 +250,8 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             </Button>
           </CardHeader>
           <CardContent className="grid gap-4">
-            {isLoading && Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
-            {!isLoading && alerts?.slice(0, 3).map(alert => (
+            {isLoadingAlerts && Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+            {!isLoadingAlerts && alerts?.slice(0, 3).map(alert => (
               <div key={alert.id} className="flex items-start gap-4">
                 <AlertTriangle className={`mt-1 h-5 w-5 shrink-0 ${getAlertSeverityColor(alert.severity)}`} />
                 <div>
@@ -222,7 +260,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
                 </div>
               </div>
             ))}
-            {!isLoading && !alerts?.length && <p className="text-sm text-muted-foreground">No recent alerts.</p>}
+            {!isLoadingAlerts && !alerts?.length && <p className="text-sm text-muted-foreground">No recent alerts.</p>}
           </CardContent>
         </Card>
         <Card>
@@ -241,8 +279,8 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             </Button>
           </CardHeader>
           <CardContent className="grid gap-4">
-            {isLoading && Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
-            {!isLoading && advisories?.slice(0, 3).map(advisory => (
+            {isLoadingAdvisories && Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+            {!isLoadingAdvisories && advisories?.slice(0, 3).map(advisory => (
               <div key={advisory.id} className="flex items-start gap-4">
                 <MessageSquare className="mt-1 h-5 w-5 shrink-0 text-primary" />
                 <div>
@@ -254,7 +292,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
                 </div>
               </div>
             ))}
-            {!isLoading && !advisories?.length && <p className="text-sm text-muted-foreground">No new advisories.</p>}
+            {!isLoadingAdvisories && !advisories?.length && <p className="text-sm text-muted-foreground">No new advisories.</p>}
           </CardContent>
         </Card>
       </div>

@@ -1,10 +1,10 @@
 
 'use client';
 
-import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { collection, query, where, doc } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { UserProfile } from '@/lib/types';
 
@@ -26,8 +26,11 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push('/');
+    } else if (!isProfileLoading && user && !userProfile) {
+      // If user is logged in but has no profile, redirect to setup
+      router.push('/setup');
     }
-  }, [user, isUserLoading, router]);
+  }, [user, isUserLoading, userProfile, isProfileLoading, router]);
 
   if (isUserLoading || isProfileLoading) {
     return (
@@ -56,7 +59,7 @@ export default function DashboardPage() {
        <div className="flex flex-col gap-8">
         <div>
           <h1 className="font-headline text-3xl font-bold tracking-tight">Welcome!</h1>
-          <p className="text-muted-foreground">Loading your dashboard...</p>
+          <p className="text-muted-foreground">Redirecting to complete your profile setup...</p>
         </div>
       </div>
     );
@@ -64,12 +67,12 @@ export default function DashboardPage() {
   
   switch (userProfile.role) {
     case 'farmer':
-      return <FarmerDashboard user={user} userProfile={userProfile} />;
+      return <FarmerDashboard user={user!} userProfile={userProfile} />;
     case 'advisor':
-      return <AdvisorDashboard user={user} userProfile={userProfile} />;
+      return <AdvisorDashboard user={user!} userProfile={userProfile} />;
     case 'admin':
-      return <AdminDashboard user={user} userProfile={userProfile} />;
+      return <AdminDashboard user={user!} userProfile={userProfile} />;
     default:
-      return <div>Unknown role. Please contact support.</div>;
+      return <div>Unknown role. Please contact support or go to /setup to configure your role.</div>;
   }
 }

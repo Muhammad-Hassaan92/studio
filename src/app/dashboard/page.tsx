@@ -1,6 +1,7 @@
 
 'use client';
 
+import { useEffect } from 'react';
 import { useUser, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
@@ -22,27 +23,30 @@ export default function DashboardPage() {
   }, [firestore, user]);
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
-  if (isUserLoading || isProfileLoading) {
+  useEffect(() => {
+    // Don't do anything while everything is loading.
+    if (isUserLoading || isProfileLoading) {
+      return;
+    }
+
+    // If loading is finished and there's no user, redirect to login.
+    if (!user) {
+      router.push('/');
+      return;
+    }
+
+    // If user is loaded but there's no profile, redirect to setup.
+    if (!userProfile) {
+      router.push('/setup');
+    }
+  }, [user, userProfile, isUserLoading, isProfileLoading, router]);
+
+
+  if (isUserLoading || isProfileLoading || !userProfile) {
     return (
       <div className="flex h-[80vh] items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
       </div>
-    );
-  }
-  
-  if (!user) {
-    // This should be handled by middleware, but as a fallback
-    router.push('/');
-    return null;
-  }
-
-  if (!userProfile) {
-    // If the user is authenticated but has no profile, they need to set it up.
-    router.push('/setup');
-    return (
-        <div className="flex h-[80vh] items-center justify-center">
-            <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        </div>
     );
   }
   

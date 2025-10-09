@@ -64,12 +64,11 @@ export default function AlertsPage() {
   }, [firestore, user]);
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
-  const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
-
   const alertsQuery = useMemoFirebase(() => {
+    const farmIds = farms?.map(f => f.id) || [];
     if (!user || !firestore || farmIds.length === 0) return null;
     return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'));
-  }, [firestore, user, farmIds]);
+  }, [firestore, user, farms]);
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
 
   const isLoading = isLoadingFarms || isLoadingAlerts || isUserLoading;

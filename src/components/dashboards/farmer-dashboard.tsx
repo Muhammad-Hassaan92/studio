@@ -85,13 +85,13 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
 
   const alertsQuery = useMemoFirebase(() => {
-    if (isUserLoading || !user || farmIds.length === 0) return null;
+    if (isUserLoading || !user || !farmIds || farmIds.length === 0) return null;
     return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'), limit(3));
   }, [firestore, user, farmIds, isUserLoading]);
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
 
   const advisoriesQuery = useMemoFirebase(() => {
-    if (isUserLoading || !user || farmIds.length === 0) return null;
+    if (isUserLoading || !user || !farmIds || farmIds.length === 0) return null;
     return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'), limit(3));
   }, [firestore, user, farmIds, isUserLoading]);
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
@@ -138,7 +138,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   }
 
   const totalYield = (crops?.reduce((sum, crop) => sum + (crop.yieldEstimate || 0), 0) || 0).toFixed(1);
-  const attentionCrops = crops?.filter(crop => crop.healthStatus !== 'Healthy').length || 0;
+  const attentionCrops = crops?.filter(crop => (crop as any).healthStatus !== 'Healthy').length || 0;
   const highSeverityAlerts = alerts?.filter(a => a.severity === 'High').length || 0;
   
   return (
@@ -155,11 +155,10 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             <BarChartIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <SkeletonLoader isLoading={isLoadingCrops} className="h-8 w-24 mb-1" />
-            {!isLoadingCrops && <>
+            <SkeletonLoader isLoading={isLoadingCrops} className="h-8 w-24 mb-1">
               <div className="text-2xl font-bold">{totalYield} tons</div>
-              <p className="text-xs text-muted-foreground">across {crops?.length || 0} crop types</p>
-            </>}
+            </SkeletonLoader>
+            <p className="text-xs text-muted-foreground">across {crops?.length || 0} crop types</p>
           </CardContent>
         </Card>
         <Card>
@@ -168,11 +167,10 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             <Leaf className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <SkeletonLoader isLoading={isLoadingCrops} className="h-8 w-8 mb-1" />
-            {!isLoadingCrops && <>
-              <div className="text-2xl font-bold">{attentionCrops}</div>
-              <p className="text-xs text-muted-foreground">out of {crops?.length || 0} total crops</p>
-            </>}
+             <SkeletonLoader isLoading={isLoadingCrops} className="h-8 w-8 mb-1">
+                <div className="text-2xl font-bold">{attentionCrops}</div>
+             </SkeletonLoader>
+             <p className="text-xs text-muted-foreground">out of {crops?.length || 0} total crops</p>
           </CardContent>
         </Card>
         <Card>
@@ -181,11 +179,10 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             <Droplets className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <SkeletonLoader isLoading={isLoadingAlerts} className="h-8 w-12 mb-1" />
-             {!isLoadingAlerts && <>
-              <div className="text-2xl font-bold">+{alerts?.length || 0}</div>
-              <p className="text-xs text-muted-foreground">{highSeverityAlerts} high-severity</p>
-             </>}
+            <SkeletonLoader isLoading={isLoadingAlerts} className="h-8 w-12 mb-1">
+                <div className="text-2xl font-bold">+{alerts?.length || 0}</div>
+            </SkeletonLoader>
+            <p className="text-xs text-muted-foreground">{highSeverityAlerts} high-severity</p>
           </CardContent>
         </Card>
         <Card>
@@ -194,11 +191,10 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             <MessageSquare className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <SkeletonLoader isLoading={isLoadingAdvisories} className="h-8 w-12 mb-1" />
-            {!isLoadingAdvisories && <>
+            <SkeletonLoader isLoading={isLoadingAdvisories} className="h-8 w-12 mb-1">
               <div className="text-2xl font-bold">+{advisories?.filter(a => a.source === "AI").length || 0}</div>
-              <p className="text-xs text-muted-foreground">generated in the last week</p>
-            </>}
+            </SkeletonLoader>
+            <p className="text-xs text-muted-foreground">generated in the last week</p>
           </CardContent>
         </Card>
       </StaggeredList>
@@ -235,13 +231,13 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
               <SkeletonLoader isLoading={isLoadingCrops} className="h-10 w-full" />
               {!isLoadingCrops && crops?.map(crop => (
                 <div key={crop.id} className="flex items-center">
-                  <Leaf className={`h-5 w-5 mr-3 ${getHealthStatusColor(crop.healthStatus)}`} />
+                  <Leaf className={`h-5 w-5 mr-3 ${getHealthStatusColor((crop as any).healthStatus)}`} />
                   <div className="flex-1">
                     <p className="font-medium">{crop.cropName}</p>
-                    <p className={`text-sm ${getHealthStatusColor(crop.healthStatus)}`}>{crop.healthStatus}</p>
+                    <p className={`text-sm ${getHealthStatusColor((crop as any).healthStatus)}`}>{(crop as any).healthStatus}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-mono text-sm">{crop.soilMoisture}%</p>
+                    <p className="font-mono text-sm">{(crop as any).soilMoisture}%</p>
                     <p className="text-xs text-muted-foreground">Moisture</p>
                   </div>
                 </div>

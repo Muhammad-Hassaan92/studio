@@ -8,15 +8,6 @@ const Card = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <motion.div
     ref={ref}
-    whileHover="hover"
-    variants={{
-      hover: {
-        translateY: -4,
-        scale: 1.01,
-        boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
-      },
-    }}
-    transition={{ type: "spring", stiffness: 300 }}
     className={cn(
       "rounded-lg border bg-card text-card-foreground shadow-sm",
       className

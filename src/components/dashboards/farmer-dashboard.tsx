@@ -2,7 +2,8 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useUser } from '@/firebase/provider';
 import { User } from 'firebase/auth';
 import { collection, query, where, collectionGroup, orderBy, limit } from 'firebase/firestore';
 import Link from "next/link";
@@ -65,7 +66,7 @@ interface FarmerDashboardProps {
 
 export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   const firestore = useFirestore();
-
+  
   const farmsQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
@@ -283,7 +284,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
         <Card>
           <CardHeader className="flex flex-row items-center">
             <div className="grid gap-2">
-              <CardTitle className="font-headline">Advisory Feed</CardTitle>
+              <CardTitle className="font-headline">Recent Advisories</CardTitle>
               <CardDescription>
                 Latest insights and recommendations.
               </CardDescription>

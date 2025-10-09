@@ -69,7 +69,7 @@ export default function AlertsPage() {
   const alertsQuery = useMemoFirebase(() => {
     if (!user || !firestore || !farmIds || farmIds.length === 0) return null;
     return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'));
-  }, [firestore, user, farms]);
+  }, [firestore, user, farmIds]);
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
 
   const isLoading = isLoadingFarms || isLoadingAlerts || isUserLoading;
@@ -111,3 +111,5 @@ export default function AlertsPage() {
     </div>
   );
 }
+
+    

@@ -28,7 +28,7 @@ export function AdvisoryList() {
   const advisoriesQuery = useMemoFirebase(() => {
     if (!user || !firestore || !farmIds || farmIds.length === 0) return null;
     return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'));
-  }, [firestore, user, farms]);
+  }, [firestore, user, farmIds]);
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
 
   const handlePlay = (id: string, message: string) => {
@@ -131,3 +131,5 @@ export function AdvisoryList() {
     </StaggeredList>
   );
 }
+
+    

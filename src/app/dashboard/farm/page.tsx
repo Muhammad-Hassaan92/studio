@@ -38,7 +38,7 @@ export default function FarmPage() {
     const farmId = selectedFarm.id;
     return query(collection(firestore, `farms/${farmId}/crops`));
   }, [firestore, selectedFarm]);
-  const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery ?? undefined);
+  const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
 
   const { isLoaded } = useJsApiLoader({
     id: 'google-map-script',
@@ -240,3 +240,5 @@ export default function FarmPage() {
     </div>
   );
 }
+
+    

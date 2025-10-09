@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { ChartConfig, ChartContainer, ChartTooltipContent } from "@/components/ui/chart";
 import { SkeletonLoader } from '@/components/SkeletonLoader';
-import { UserProfile, Farm, Crop, IrrigationAlert, Advisory } from '@/lib/types';
+import { UserProfile, Farm, Crop, IrrigationAlert, Advisory, WithId } from '@/lib/types';
 import { StaggeredList } from '@/components/StaggeredList';
 
 const chartData = [

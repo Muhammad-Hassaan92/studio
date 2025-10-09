@@ -58,17 +58,17 @@ export default function AlertsPage() {
   const firestore = useFirestore();
 
   const farmsQuery = useMemoFirebase(() => {
-    if (isUserLoading || !user || !firestore) return null;
+    if (!user || !firestore) return null;
     return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
-  }, [firestore, user, isUserLoading]);
+  }, [firestore, user]);
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
   const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
 
   const alertsQuery = useMemoFirebase(() => {
-    if (isUserLoading || !user || !firestore || farmIds.length === 0) return null;
+    if (!user || !firestore || !farmIds || farmIds.length === 0) return null;
     return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'));
-  }, [firestore, user, farmIds, isUserLoading]);
+  }, [firestore, user, farms]); // Depends on `farms` to re-evaluate when farmIds are available
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
 
   const isLoading = isLoadingFarms || isLoadingAlerts || isUserLoading;
@@ -108,3 +108,5 @@ export default function AlertsPage() {
     </div>
   );
 }
+
+    

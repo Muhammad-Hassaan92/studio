@@ -1,85 +1,310 @@
 
 'use client';
 
-import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
-import { doc,setDoc } from 'firebase/firestore';
+import { useMemo } from 'react';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { User } from 'firebase/auth';
+import { collection, query, where, collectionGroup } from 'firebase/firestore';
+import Link from "next/link";
+import { ArrowUpRight, Droplets, Leaf, MessageSquare, AlertTriangle, BarChart as BarChartIcon, PlusCircle, Tractor } from "lucide-react";
+import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { ChartConfig, ChartContainer, ChartTooltipContent } from "@/components/ui/chart";
 import { Skeleton } from '@/components/ui/skeleton';
-import { UserProfile } from '@/lib/types';
+import { UserProfile, Farm, Crop, IrrigationAlert, Advisory } from '@/lib/types';
+import { format } from 'date-fns';
 
-import { FarmerDashboard } from '@/components/dashboards/farmer-dashboard';
-import { AdvisorDashboard } from '@/components/dashboards/advisor-dashboard';
-import { AdminDashboard } from '@/components/dashboards/admin-dashboard';
+const chartData = [
+  { month: "January", yield: 186 },
+  { month: "February", yield: 305 },
+  { month: "March", yield: 237 },
+  { month: "April", yield: 273 },
+  { month: "May", yield: 209 },
+  { month: "June", yield: 214 },
+];
 
-export default function DashboardPage() {
-  const { user, isUserLoading } = useUser();
+const chartConfig = {
+  yield: {
+    label: "Yield (tons)",
+    color: "hsl(var(--primary))",
+  },
+} satisfies ChartConfig;
+
+const getHealthStatusColor = (status?: string) => {
+  switch (status) {
+    case "Healthy":
+      return "text-green-600 dark:text-green-400";
+    case "Needs Attention":
+      return "text-yellow-600 dark:text-yellow-400";
+    case "Critical":
+      return "text-red-600 dark:text-red-400";
+    default:
+      return "text-muted-foreground";
+  }
+};
+
+const getAlertSeverityColor = (severity: string) => {
+  switch (severity) {
+    case "High":
+      return "text-red-500";
+    case "Medium":
+      return "text-yellow-500";
+    case "Low":
+      return "text-blue-500";
+    default:
+      return "text-muted-foreground";
+  }
+};
+
+interface FarmerDashboardProps {
+  user: User;
+  userProfile: UserProfile;
+}
+
+export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   const firestore = useFirestore();
-  const router = useRouter();
+  const { isUserLoading } = useUser();
 
-  const userProfileRef = useMemoFirebase(() => {
-    if (!user) return null;
-    return doc(firestore, 'users', user.uid);
+  const farmsQuery = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
   }, [firestore, user]);
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
+  const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
-  useEffect(() => {
-    if (isUserLoading || isProfileLoading) return;
+  const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
+
+  const cropsQuery = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return query(
+      collectionGroup(firestore, 'crops'),
+      where('ownerId', '==', user.uid)
+    );
+  }, [firestore, user]);
   
-    // Not logged in → go to login
-    if (!user) {
-      router.push('/');
-      return;
-    }
   
-    // If user exists but profile missing → create a default profile
-    if (user && !userProfile) {
-      const createUserProfile = async () => {
-        const userDocRef = doc(firestore, 'users', user.uid);
-        await setDoc(userDocRef, {
-          uid: user.uid,
-          name: user.displayName || 'New User',
-          email: user.email,
-          role: 'farmer', // or 'advisor' / 'admin' depending on your logic
-          createdAt: new Date(),
-        });
-      };
-      createUserProfile();
-    }
-  }, [user, isUserLoading, userProfile, isProfileLoading, firestore, router]);
+  const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
+
+  const alertsQuery = useMemoFirebase(() => {
+    if (!user || !firestore || !farmIds || farmIds.length === 0) return null;
+    return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds));
+  }, [firestore, user, farms]); // Depends on `farms` to re-evaluate when farmIds are available
+  const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
+
+  const advisoriesQuery = useMemoFirebase(() => {
+    if (!user || !firestore || !farmIds || farmIds.length === 0) return null;
+    return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds));
+  }, [firestore, user, farms]); // Depends on `farms` to re-evaluate when farmIds are available
+  const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
   
-  if (isUserLoading || isProfileLoading || !userProfile) {
+  const isLoading = isLoadingFarms || isUserLoading;
+
+  if (isLoading) {
+      return (
+          <div className="flex flex-col gap-8">
+            <div className="space-y-2">
+              <Skeleton className="h-8 w-1/2" />
+              <Skeleton className="h-4 w-3/4" />
+            </div>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+              <Skeleton className="h-28 w-full" />
+              <Skeleton className="h-28 w-full" />
+              <Skeleton className="h-28 w-full" />
+              <Skeleton className="h-28 w-full" />
+            </div>
+          </div>
+      )
+  }
+
+  if (!farms || farms.length === 0) {
     return (
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col items-center justify-center gap-6 rounded-lg border-2 border-dashed p-12 text-center">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+          <Tractor className="h-8 w-8 text-primary" />
+        </div>
         <div className="space-y-2">
-          <Skeleton className="h-8 w-1/2" />
-          <Skeleton className="h-4 w-3/4" />
+          <h2 className="font-headline text-2xl font-bold">Welcome to Your Farm Dashboard</h2>
+          <p className="text-muted-foreground">
+            You haven't added any farms yet. Get started by adding your first one.
+          </p>
         </div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Skeleton className="h-28 w-full" />
-          <Skeleton className="h-28 w-full" />
-          <Skeleton className="h-28 w-full" />
-          <Skeleton className="h-28 w-full" />
-        </div>
-        <div className="grid gap-6 lg:grid-cols-5">
-          <Skeleton className="h-80 w-full lg:col-span-3" />
-          <Skeleton className="h-80 w-full lg:col-span-2" />
-        </div>
+        <Button asChild size="lg">
+          <Link href="/dashboard/add-farm">
+            <PlusCircle className="mr-2 h-5 w-5" />
+            Add Your First Farm
+          </Link>
+        </Button>
       </div>
     );
   }
+
+  const totalYield = (crops?.reduce((sum, crop) => sum + crop.yieldEstimate, 0) || 0).toFixed(1);
+  const attentionCrops = crops?.filter(crop => crop.healthStatus !== 'Healthy').length || 0;
+  const highSeverityAlerts = alerts?.filter(a => a.severity === 'High').length || 0;
   
-  switch (userProfile.role) {
-    case 'farmer':
-      return <FarmerDashboard user={user!} userProfile={userProfile} />;
-    case 'advisor':
-      return <AdvisorDashboard user={user!} userProfile={userProfile} />;
-    case 'admin':
-      return <AdminDashboard user={user!} userProfile={userProfile} />;
-    default:
-      // This case should ideally not be reached if setup flow is mandatory.
-      // But as a fallback, we can redirect to setup.
-      router.push('/setup');
-      return <div>Redirecting to profile setup...</div>;
-  }
+  return (
+    <div className="flex flex-col gap-8">
+      <div>
+        <h1 className="font-headline text-3xl font-bold tracking-tight">Welcome, {user?.displayName?.split(' ')[0] || 'Farmer'}!</h1>
+        <p className="text-muted-foreground">Here’s a summary of your farm today.</p>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Estimated Yield</CardTitle>
+            <BarChartIcon className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            {isLoadingCrops ? <Skeleton className="h-8 w-24" /> : <div className="text-2xl font-bold">{totalYield} tons</div>}
+            <p className="text-xs text-muted-foreground">across {crops?.length || 0} crop types</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Crops Needing Attention</CardTitle>
+            <Leaf className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            {isLoadingCrops ? <Skeleton className="h-8 w-8" /> : <div className="text-2xl font-bold">{attentionCrops}</div>}
+            <p className="text-xs text-muted-foreground">out of {crops?.length || 0} total crops</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Active Irrigation Alerts</CardTitle>
+            <Droplets className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            {isLoadingAlerts ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">+{alerts?.length || 0}</div>}
+            <p className="text-xs text-muted-foreground">{highSeverityAlerts} high-severity</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">New AI Advisories</CardTitle>
+            <MessageSquare className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            {isLoadingAdvisories ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">+{advisories?.filter(a => a.source === "AI").length || 0}</div>}
+            <p className="text-xs text-muted-foreground">generated in the last week</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-5">
+        <Card className="lg:col-span-3">
+          <CardHeader>
+            <CardTitle className="font-headline">Yield Forecast</CardTitle>
+            <CardDescription>An overview of estimated yield for the past 6 months.</CardDescription>
+          </CardHeader>
+          <CardContent className="pl-2">
+             <ChartContainer config={chartConfig} className="h-[250px] w-full">
+              <ResponsiveContainer>
+                <BarChart data={chartData}>
+                  <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
+                  <YAxis tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
+                  <Tooltip cursor={false} content={<ChartTooltipContent />} />
+                  <Bar dataKey="yield" fill="var(--color-yield)" radius={4} />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartContainer>
+          </CardContent>
+        </Card>
+        
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="font-headline">Crop Status</CardTitle>
+            <CardDescription>Health overview of all your crops.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {isLoadingCrops && Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
+              {!isLoadingCrops && crops?.map(crop => (
+                <div key={crop.id} className="flex items-center">
+                  <Leaf className={`h-5 w-5 mr-3 ${getHealthStatusColor(crop.healthStatus)}`} />
+                  <div className="flex-1">
+                    <p className="font-medium">{crop.cropName}</p>
+                    <p className={`text-sm ${getHealthStatusColor(crop.healthStatus)}`}>{crop.healthStatus}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-mono text-sm">{crop.soilMoisture}%</p>
+                    <p className="text-xs text-muted-foreground">Moisture</p>
+                  </div>
+                </div>
+              ))}
+              {!isLoadingCrops && !crops?.length && <p className="text-sm text-muted-foreground text-center py-4">No crops found.</p>}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+      
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader className="flex flex-row items-center">
+            <div className="grid gap-2">
+              <CardTitle className="font-headline">Recent Alerts</CardTitle>
+              <CardDescription>
+                Critical notifications for your farm.
+              </CardDescription>
+            </div>
+            <Button asChild size="sm" className="ml-auto gap-1">
+              <Link href="/dashboard/alerts">
+                View All
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            {isLoadingAlerts && Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+            {!isLoadingAlerts && alerts?.slice(0, 3).map(alert => (
+              <div key={alert.id} className="flex items-start gap-4">
+                <AlertTriangle className={`mt-1 h-5 w-5 shrink-0 ${getAlertSeverityColor(alert.severity)}`} />
+                <div>
+                  <p className="font-medium">{alert.cropType}</p>
+                  <p className="text-sm text-muted-foreground">{alert.message}</p>
+                </div>
+              </div>
+            ))}
+            {!isLoadingAlerts && !alerts?.length && <p className="text-sm text-muted-foreground">No recent alerts.</p>}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center">
+            <div className="grid gap-2">
+              <CardTitle className="font-headline">Advisory Feed</CardTitle>
+              <CardDescription>
+                Latest insights and recommendations.
+              </CardDescription>
+            </div>
+            <Button asChild size="sm" className="ml-auto gap-1">
+              <Link href="/dashboard/advisory">
+                View All
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            {isLoadingAdvisories && Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+            {!isLoadingAdvisories && advisories?.slice(0, 3).map(advisory => (
+              <div key={advisory.id} className="flex items-start gap-4">
+                <MessageSquare className="mt-1 h-5 w-5 shrink-0 text-primary" />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <p className="font-medium">{advisory.title}</p>
+                    <Badge variant={advisory.source === 'AI' ? 'default' : 'secondary'} className="text-xs">{advisory.source}</Badge>
+                  </div>
+                  <p className="text-sm text-muted-foreground truncate">{advisory.message}</p>
+                </div>
+              </div>
+            ))}
+            {!isLoadingAdvisories && !advisories?.length && <p className="text-sm text-muted-foreground">No new advisories.</p>}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
 }
+
+    

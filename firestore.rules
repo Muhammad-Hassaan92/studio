@@ -37,7 +37,7 @@ service cloud.firestore {
       allow list: if false;
       allow create: if isOwner(userId) && request.resource.data.uid == userId;
       allow update: if isOwner(userId) && resource.data.uid == userId;
-      allow delete: if isExistingOwner(userId) && resource.data.uid == userId;
+      allow delete: if isExistingOwner(userId) && resource.data.uid == userId && resource.data.uid == userId;
     }
 
     /**

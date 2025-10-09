@@ -18,17 +18,17 @@ export function AdvisoryList() {
   const [currentlyPlaying, setCurrentlyPlaying] = useState<string | null>(null);
 
   const farmsQuery = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
+    if (isUserLoading || !user) return null;
     return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
-  }, [firestore, user]);
+  }, [firestore, user, isUserLoading]);
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
-  const farmIds = useMemo(() => farms?.map(f => f.id), [farms]);
+  const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
 
   const advisoriesQuery = useMemoFirebase(() => {
-    if (!user || !firestore || !farmIds || farmIds.length === 0) return null;
+    if (isUserLoading || !user || farmIds.length === 0) return null;
     return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'));
-  }, [firestore, user, farmIds]);
+  }, [firestore, user, farmIds, isUserLoading]);
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
 
   const handlePlay = (id: string, message: string) => {
@@ -131,3 +131,5 @@ export function AdvisoryList() {
     </StaggeredList>
   );
 }
+
+    

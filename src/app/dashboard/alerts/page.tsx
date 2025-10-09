@@ -59,17 +59,17 @@ export default function AlertsPage() {
   const firestore = useFirestore();
 
   const farmsQuery = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
+    if (isUserLoading || !user) return null;
     return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
-  }, [firestore, user]);
+  }, [firestore, user, isUserLoading]);
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
-  const farmIds = useMemo(() => farms?.map(f => f.id), [farms]);
+  const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
 
   const alertsQuery = useMemoFirebase(() => {
-    if (!user || !firestore || !farmIds || farmIds.length === 0) return null;
+    if (isUserLoading || !user || farmIds.length === 0) return null;
     return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'));
-  }, [firestore, user, farmIds]);
+  }, [firestore, user, farmIds, isUserLoading]);
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
 
   const isLoading = isLoadingFarms || isLoadingAlerts || isUserLoading;
@@ -111,3 +111,5 @@ export default function AlertsPage() {
     </div>
   );
 }
+
+    

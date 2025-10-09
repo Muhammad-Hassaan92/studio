@@ -64,40 +64,39 @@ interface FarmerDashboardProps {
 }
 
 export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
+  const { isUserLoading } = useUser();
   const firestore = useFirestore();
 
   const farmsQuery = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
+    if (isUserLoading || !user) return null;
     return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
-  }, [firestore, user]);
+  }, [firestore, user, isUserLoading]);
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
   const cropsQuery = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
+    if (isUserLoading || !user) return null;
     return query(
       collectionGroup(firestore, 'crops'),
       where('ownerId', '==', user.uid)
     );
-  }, [firestore, user]);
-  
-  
+  }, [firestore, user, isUserLoading]);
   const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
   
-  const farmIds = useMemo(() => farms?.map(f => f.id), [farms]);
+  const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
 
   const alertsQuery = useMemoFirebase(() => {
-    if (!user || !firestore || !farmIds || farmIds.length === 0) return null;
+    if (isUserLoading || !user || farmIds.length === 0) return null;
     return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'), limit(3));
-  }, [firestore, user, farmIds]);
+  }, [firestore, user, farmIds, isUserLoading]);
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
 
   const advisoriesQuery = useMemoFirebase(() => {
-    if (!user || !firestore || !farmIds || farmIds.length === 0) return null;
+    if (isUserLoading || !user || farmIds.length === 0) return null;
     return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'), limit(3));
-  }, [firestore, user, farmIds]);
+  }, [firestore, user, farmIds, isUserLoading]);
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
   
-  const isLoading = isLoadingFarms;
+  const isLoading = isLoadingFarms || isUserLoading;
 
   if (isLoading) {
       return (
@@ -325,3 +324,5 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
     </div>
   );
 }
+
+    

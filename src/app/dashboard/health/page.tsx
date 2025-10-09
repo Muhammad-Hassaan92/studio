@@ -28,9 +28,9 @@ export default function HealthPage() {
   const firestore = useFirestore();
 
   const cropsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
+    if (isUserLoading || !user) return null;
     return query(collectionGroup(firestore, 'crops'), where('ownerId', '==', user.uid));
-  }, [firestore, user]);
+  }, [firestore, user, isUserLoading]);
   const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
 
   const chartData = useMemo(() => {
@@ -121,5 +121,7 @@ export default function HealthPage() {
     </div>
   );
 }
+
+    
 
     

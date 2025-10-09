@@ -12,9 +12,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { ChartConfig, ChartContainer, ChartTooltipContent } from "@/components/ui/chart";
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { UserProfile, Farm, Crop, IrrigationAlert, Advisory } from '@/lib/types';
-import { format } from 'date-fns';
+import { StaggeredList } from '@/components/StaggeredList';
 
 const chartData = [
   { month: "January", yield: 186 },
@@ -87,13 +87,13 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
 
   const alertsQuery = useMemoFirebase(() => {
-    if (!user || !firestore || !farmIds || farmIds.length === 0) return null;
+    if (!user || !firestore || farmIds.length === 0) return null;
     return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds));
   }, [firestore, user, farms]); // Depends on `farms` to re-evaluate when farmIds are available
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
 
   const advisoriesQuery = useMemoFirebase(() => {
-    if (!user || !firestore || !farmIds || farmIds.length === 0) return null;
+    if (!user || !firestore || farmIds.length === 0) return null;
     return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds));
   }, [firestore, user, farms]); // Depends on `farms` to re-evaluate when farmIds are available
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
@@ -104,14 +104,14 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
       return (
           <div className="flex flex-col gap-8">
             <div className="space-y-2">
-              <Skeleton className="h-8 w-1/2" />
-              <Skeleton className="h-4 w-3/4" />
+              <SkeletonLoader isLoading className="h-8 w-1/2" />
+              <SkeletonLoader isLoading className="h-4 w-3/4" />
             </div>
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <Skeleton className="h-28 w-full" />
-              <Skeleton className="h-28 w-full" />
-              <Skeleton className="h-28 w-full" />
-              <Skeleton className="h-28 w-full" />
+              <SkeletonLoader isLoading className="h-28 w-full" />
+              <SkeletonLoader isLoading className="h-28 w-full" />
+              <SkeletonLoader isLoading className="h-28 w-full" />
+              <SkeletonLoader isLoading className="h-28 w-full" />
             </div>
           </div>
       )
@@ -150,14 +150,16 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
         <p className="text-muted-foreground">Here’s a summary of your farm today.</p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <StaggeredList className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Estimated Yield</CardTitle>
             <BarChartIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            {isLoadingCrops ? <Skeleton className="h-8 w-24" /> : <div className="text-2xl font-bold">{totalYield} tons</div>}
+            <SkeletonLoader isLoading={isLoadingCrops} className="h-8 w-24 mb-1">
+              <div className="text-2xl font-bold">{totalYield} tons</div>
+            </SkeletonLoader>
             <p className="text-xs text-muted-foreground">across {crops?.length || 0} crop types</p>
           </CardContent>
         </Card>
@@ -167,7 +169,9 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             <Leaf className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            {isLoadingCrops ? <Skeleton className="h-8 w-8" /> : <div className="text-2xl font-bold">{attentionCrops}</div>}
+            <SkeletonLoader isLoading={isLoadingCrops} className="h-8 w-8 mb-1">
+              <div className="text-2xl font-bold">{attentionCrops}</div>
+            </SkeletonLoader>
             <p className="text-xs text-muted-foreground">out of {crops?.length || 0} total crops</p>
           </CardContent>
         </Card>
@@ -177,7 +181,9 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             <Droplets className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            {isLoadingAlerts ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">+{alerts?.length || 0}</div>}
+            <SkeletonLoader isLoading={isLoadingAlerts} className="h-8 w-12 mb-1">
+              <div className="text-2xl font-bold">+{alerts?.length || 0}</div>
+            </SkeletonLoader>
             <p className="text-xs text-muted-foreground">{highSeverityAlerts} high-severity</p>
           </CardContent>
         </Card>
@@ -187,11 +193,13 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             <MessageSquare className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            {isLoadingAdvisories ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">+{advisories?.filter(a => a.source === "AI").length || 0}</div>}
+            <SkeletonLoader isLoading={isLoadingAdvisories} className="h-8 w-12 mb-1">
+              <div className="text-2xl font-bold">+{advisories?.filter(a => a.source === "AI").length || 0}</div>
+            </SkeletonLoader>
             <p className="text-xs text-muted-foreground">generated in the last week</p>
           </CardContent>
         </Card>
-      </div>
+      </StaggeredList>
 
       <div className="grid gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">
@@ -219,8 +227,10 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             <CardDescription>Health overview of all your crops.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {isLoadingCrops && Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
+            <StaggeredList className="space-y-4">
+              <SkeletonLoader isLoading={isLoadingCrops} className="h-10 w-full" />
+              <SkeletonLoader isLoading={isLoadingCrops} className="h-10 w-full" />
+              <SkeletonLoader isLoading={isLoadingCrops} className="h-10 w-full" />
               {!isLoadingCrops && crops?.map(crop => (
                 <div key={crop.id} className="flex items-center">
                   <Leaf className={`h-5 w-5 mr-3 ${getHealthStatusColor(crop.healthStatus)}`} />
@@ -235,7 +245,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
                 </div>
               ))}
               {!isLoadingCrops && !crops?.length && <p className="text-sm text-muted-foreground text-center py-4">No crops found.</p>}
-            </div>
+            </StaggeredList>
           </CardContent>
         </Card>
       </div>
@@ -257,17 +267,20 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             </Button>
           </CardHeader>
           <CardContent className="grid gap-4">
-            {isLoadingAlerts && Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
-            {!isLoadingAlerts && alerts?.slice(0, 3).map(alert => (
-              <div key={alert.id} className="flex items-start gap-4">
-                <AlertTriangle className={`mt-1 h-5 w-5 shrink-0 ${getAlertSeverityColor(alert.severity)}`} />
-                <div>
-                  <p className="font-medium">{alert.cropType}</p>
-                  <p className="text-sm text-muted-foreground">{alert.message}</p>
+            <StaggeredList>
+              <SkeletonLoader isLoading={isLoadingAlerts} className="h-12 w-full" />
+              <SkeletonLoader isLoading={isLoadingAlerts} className="h-12 w-full" />
+              {!isLoadingAlerts && alerts?.slice(0, 3).map(alert => (
+                <div key={alert.id} className="flex items-start gap-4">
+                  <AlertTriangle className={`mt-1 h-5 w-5 shrink-0 ${getAlertSeverityColor(alert.severity)}`} />
+                  <div>
+                    <p className="font-medium">{alert.cropType}</p>
+                    <p className="text-sm text-muted-foreground">{alert.message}</p>
+                  </div>
                 </div>
-              </div>
-            ))}
-            {!isLoadingAlerts && !alerts?.length && <p className="text-sm text-muted-foreground">No recent alerts.</p>}
+              ))}
+              {!isLoadingAlerts && !alerts?.length && <p className="text-sm text-muted-foreground">No recent alerts.</p>}
+            </StaggeredList>
           </CardContent>
         </Card>
         <Card>
@@ -286,20 +299,23 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             </Button>
           </CardHeader>
           <CardContent className="grid gap-4">
-            {isLoadingAdvisories && Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
-            {!isLoadingAdvisories && advisories?.slice(0, 3).map(advisory => (
-              <div key={advisory.id} className="flex items-start gap-4">
-                <MessageSquare className="mt-1 h-5 w-5 shrink-0 text-primary" />
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="font-medium">{advisory.title}</p>
-                    <Badge variant={advisory.source === 'AI' ? 'default' : 'secondary'} className="text-xs">{advisory.source}</Badge>
+            <StaggeredList>
+              <SkeletonLoader isLoading={isLoadingAdvisories} className="h-12 w-full" />
+              <SkeletonLoader isLoading={isLoadingAdvisories} className="h-12 w-full" />
+              {!isLoadingAdvisories && advisories?.slice(0, 3).map(advisory => (
+                <div key={advisory.id} className="flex items-start gap-4">
+                  <MessageSquare className="mt-1 h-5 w-5 shrink-0 text-primary" />
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <p className="font-medium">{advisory.title}</p>
+                      <Badge variant={advisory.source === 'AI' ? 'default' : 'secondary'} className="text-xs">{advisory.source}</Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground truncate">{advisory.message}</p>
                   </div>
-                  <p className="text-sm text-muted-foreground truncate">{advisory.message}</p>
                 </div>
-              </div>
-            ))}
-            {!isLoadingAdvisories && !advisories?.length && <p className="text-sm text-muted-foreground">No new advisories.</p>}
+              ))}
+              {!isLoadingAdvisories && !advisories?.length && <p className="text-sm text-muted-foreground">No new advisories.</p>}
+            </StaggeredList>
           </CardContent>
         </Card>
       </div>

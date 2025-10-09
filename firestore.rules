@@ -73,7 +73,7 @@ service cloud.firestore {
      * @principle Enforces document ownership for writes, validates relational integrity.
      */
     match /farms/{farmId}/crops/{cropId} {
-      allow get, list: if get(/databases/$(database)/documents/farms/$(farmId)).data.ownerId == request.auth.uid;
+      allow get, list: if resource.data.ownerId == request.auth.uid;
       allow create: if isSignedIn()
                       && request.resource.data.ownerId == request.auth.uid
                       && request.resource.data.farmId == farmId;
@@ -133,5 +133,17 @@ service cloud.firestore {
     function isExistingOwner(userId) {
       return isSignedIn() && request.auth.uid == userId && resource != null;
     }
+
+    
+    /**
+     * @description Deny all operations on any unmatched paths (including root collection listing).
+     * @path Any path not matched by the above rules
+     * @deny (get, list, create, update, delete) All operations on unmatched paths.
+     * @principle Prevents unauthorized access to any undefined collections or root listing.
+     */
+    match /{document=**} {
+      allow get, list, create, update, delete: if false;
+    }
+
   }
 }

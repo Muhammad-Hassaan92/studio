@@ -5,11 +5,12 @@ import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebas
 import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { IrrigationAlert, Farm, WithId } from "@/lib/types";
 import { AlertTriangle } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useMemo } from 'react';
+import { StaggeredList } from '@/components/StaggeredList';
 
 const getSeverityStyles = (severity: 'Low' | 'Medium' | 'High') => {
   switch (severity) {
@@ -68,7 +69,7 @@ export default function AlertsPage() {
   const alertsQuery = useMemoFirebase(() => {
     if (!user || !firestore || !farmIds || farmIds.length === 0) return null;
     return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'));
-  }, [firestore, user, farms]); // Depends on `farms` to re-evaluate when farmIds are available
+  }, [firestore, user, farms]);
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
 
   const isLoading = isLoadingFarms || isLoadingAlerts || isUserLoading;
@@ -90,8 +91,10 @@ export default function AlertsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            {isLoading && Array.from({length: 3}).map((_, i) => <Skeleton key={i} className="h-20 w-full" />)}
+          <StaggeredList className="space-y-4">
+            <SkeletonLoader isLoading={isLoading} className="h-20 w-full" />
+            <SkeletonLoader isLoading={isLoading} className="h-20 w-full" />
+            <SkeletonLoader isLoading={isLoading} className="h-20 w-full" />
             
             {!isLoading && alerts && alerts.length > 0 && alerts.map(alert => (
               <AlertItem key={alert.id} alert={alert} farmName={getFarmName(alert.farmId)} />
@@ -102,11 +105,9 @@ export default function AlertsPage() {
                     <p>No alerts to display.</p>
                 </div>
             )}
-          </div>
+          </StaggeredList>
         </CardContent>
       </Card>
     </div>
   );
 }
-
-    

@@ -34,7 +34,7 @@ export default function FarmPage() {
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
   const cropsQuery = useMemoFirebase(() => {
-    if (!selectedFarm || !firestore) return null;
+    if (!selectedFarm || !firestore || !selectedFarm.id) return null;
     const farmId = selectedFarm.id;
     return query(collection(firestore, `farms/${farmId}/crops`));
   }, [firestore, selectedFarm]);

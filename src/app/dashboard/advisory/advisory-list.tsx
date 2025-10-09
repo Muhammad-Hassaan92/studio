@@ -6,10 +6,11 @@ import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebas
 import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { Advisory, Farm, WithId } from '@/lib/types';
 import { MessageSquare, Volume2, Pause } from "lucide-react";
 import { format } from "date-fns";
+import { StaggeredList } from '@/components/StaggeredList';
 
 export function AdvisoryList() {
   const { user, isUserLoading } = useUser();
@@ -27,7 +28,7 @@ export function AdvisoryList() {
   const advisoriesQuery = useMemoFirebase(() => {
     if (!user || !firestore || !farmIds || farmIds.length === 0) return null;
     return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'));
-  }, [firestore, user, farms]); // Depends on `farms` to re-evaluate when farmIds are available
+  }, [firestore, user, farms]);
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
 
   const handlePlay = (id: string, message: string) => {
@@ -59,16 +60,18 @@ export function AdvisoryList() {
     };
   }, []);
 
-  if (isLoadingAdvisories || isLoadingFarms || isUserLoading) {
+  const isLoading = isLoadingAdvisories || isLoadingFarms || isUserLoading;
+
+  if (isLoading) {
     return (
       <div className="space-y-6">
         {Array.from({ length: 3 }).map((_, i) => (
           <div key={i} className="flex items-start gap-4">
-            <Skeleton className="h-10 w-10 rounded-full" />
+            <SkeletonLoader isLoading className="h-10 w-10 rounded-full" />
             <div className="flex-1 space-y-2">
-              <Skeleton className="h-6 w-3/4" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-1/2" />
+              <SkeletonLoader isLoading className="h-6 w-3/4" />
+              <SkeletonLoader isLoading className="h-4 w-full" />
+              <SkeletonLoader isLoading className="h-4 w-1/2" />
             </div>
           </div>
         ))}
@@ -87,7 +90,7 @@ export function AdvisoryList() {
   }
 
   return (
-    <div className="space-y-6">
+    <StaggeredList className="space-y-6">
       {advisories.map((advisory) => (
         <div key={advisory.id} className="flex items-start gap-4">
           <div className="mt-1 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
@@ -125,8 +128,6 @@ export function AdvisoryList() {
           </div>
         </div>
       ))}
-    </div>
+    </StaggeredList>
   );
 }
-
-    

@@ -69,6 +69,18 @@ export function useCollection<T = any>(
       setError(null);
       return; // <-- CRITICAL FIX: Exit early if the query is null.
     }
+    // Debug logging to identify root collection queries
+    const path: string =
+      memoizedTargetRefOrQuery.type === 'collection'
+        ? (memoizedTargetRefOrQuery as CollectionReference).path
+        : (memoizedTargetRefOrQuery as unknown as InternalQuery)._query.path.canonicalString();
+    
+    if (path === '' || path === '/') {
+      console.error('Root collection query detected:', memoizedTargetRefOrQuery);
+      setError(new Error('Root collection queries are not allowed'));
+      setIsLoading(false);
+      return;
+    }
 
     setIsLoading(true);
     setError(null);

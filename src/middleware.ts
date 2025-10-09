@@ -8,6 +8,9 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const sessionCookie = request.cookies.get('session');
 
+  const headers = new Headers(request.headers);
+  headers.set('x-pathname', pathname);
+
   const isProtectedRoute = PROTECTED_ROUTES.some(path => pathname.startsWith(path));
   const isPublicRoute = PUBLIC_ROUTES.includes(pathname);
 
@@ -22,7 +25,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
-  return NextResponse.next();
+  return NextResponse.next({
+    request: {
+      headers,
+    },
+  });
 }
 
 export const config = {

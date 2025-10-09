@@ -26,7 +26,7 @@ export function AdvisoryList() {
   const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
 
   const advisoriesQuery = useMemoFirebase(() => {
-    if (!user || !firestore || !farmIds || farmIds.length === 0) return null;
+    if (!user || !firestore || farmIds.length === 0) return null;
     return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'));
   }, [firestore, user, farmIds]);
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);

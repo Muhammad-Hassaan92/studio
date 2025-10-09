@@ -67,7 +67,7 @@ export default function AlertsPage() {
   const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
 
   const alertsQuery = useMemoFirebase(() => {
-    if (!user || !firestore || !farmIds || farmIds.length === 0) return null;
+    if (!user || !firestore || farmIds.length === 0) return null;
     return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'));
   }, [firestore, user, farmIds]);
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);

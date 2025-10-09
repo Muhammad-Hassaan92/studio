@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo } from 'react';
@@ -322,5 +321,3 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
     </div>
   );
 }
-
-    

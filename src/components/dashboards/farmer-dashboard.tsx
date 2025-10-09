@@ -4,7 +4,7 @@
 import { useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { User } from 'firebase/auth';
-import { collection, query, where, collectionGroup } from 'firebase/firestore';
+import { collection, query, where, collectionGroup, orderBy, limit } from 'firebase/firestore';
 import Link from "next/link";
 import { ArrowUpRight, Droplets, Leaf, MessageSquare, AlertTriangle, BarChart as BarChartIcon, PlusCircle, Tractor } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
@@ -88,14 +88,14 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
 
   const alertsQuery = useMemoFirebase(() => {
     if (!user || !firestore || farmIds.length === 0) return null;
-    return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds));
-  }, [firestore, user, farms]); // Depends on `farms` to re-evaluate when farmIds are available
+    return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'), limit(3));
+  }, [firestore, user, farmIds.length]);
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
 
   const advisoriesQuery = useMemoFirebase(() => {
     if (!user || !firestore || farmIds.length === 0) return null;
-    return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds));
-  }, [firestore, user, farms]); // Depends on `farms` to re-evaluate when farmIds are available
+    return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'), limit(3));
+  }, [firestore, user, farmIds.length]);
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
   
   const isLoading = isLoadingFarms || isUserLoading;
@@ -139,7 +139,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
     );
   }
 
-  const totalYield = (crops?.reduce((sum, crop) => sum + crop.yieldEstimate, 0) || 0).toFixed(1);
+  const totalYield = (crops?.reduce((sum, crop) => sum + (crop.yieldEstimate || 0), 0) || 0).toFixed(1);
   const attentionCrops = crops?.filter(crop => crop.healthStatus !== 'Healthy').length || 0;
   const highSeverityAlerts = alerts?.filter(a => a.severity === 'High').length || 0;
   

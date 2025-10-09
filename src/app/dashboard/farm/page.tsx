@@ -25,7 +25,7 @@ const mapContainerStyle = {
 export default function FarmPage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
-  const [selectedFarm, setSelectedFarm] = useState<Farm | null>(null);
+  const [selectedFarmId, setSelectedFarmId] = useState<string | null>(null);
 
   const farmsQuery = useMemoFirebase(() => {
     if (isUserLoading || !user || !firestore) return null;
@@ -34,10 +34,9 @@ export default function FarmPage() {
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
   const cropsQuery = useMemoFirebase(() => {
-    if (!selectedFarm || !firestore || !selectedFarm.id) return null;
-    const farmId = selectedFarm.id;
-    return query(collection(firestore, `farms/${farmId}/crops`));
-  }, [firestore, selectedFarm]);
+    if (!firestore || !selectedFarmId) return null;
+    return query(collection(firestore, `farms/${selectedFarmId}/crops`));
+  }, [firestore, selectedFarmId]);
   const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
 
   const { isLoaded } = useJsApiLoader({
@@ -45,25 +44,29 @@ export default function FarmPage() {
     googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY!,
   });
 
-  const handleFarmSelect = (farm: Farm) => {
-    setSelectedFarm(farm);
-  };
+  const selectedFarm = useMemo(() => {
+    if (farms && farms.length > 0) {
+      if (selectedFarmId) {
+        return farms.find(f => f.id === selectedFarmId) || farms[0];
+      }
+      return farms[0];
+    }
+    return null;
+  }, [farms, selectedFarmId]);
+
+  // Effect to set initial selected farm
+  React.useEffect(() => {
+    if (farms && farms.length > 0 && !selectedFarmId) {
+      setSelectedFarmId(farms[0].id);
+    }
+  }, [farms, selectedFarmId]);
   
   const center = useMemo(() => {
     if (selectedFarm?.location?.coordinates) {
       return { lat: selectedFarm.location.coordinates.latitude, lng: selectedFarm.location.coordinates.longitude };
     }
-    if (farms && farms.length > 0) {
-      if (!selectedFarm) {
-        setSelectedFarm(farms[0]);
-      }
-      if (farms[0]?.location?.coordinates) {
-        return { lat: farms[0].location.coordinates.latitude, lng: farms[0].location.coordinates.longitude };
-      }
-    }
     return { lat: 30.3753, lng: 69.3451 }; // Default to Pakistan
-  }, [selectedFarm, farms]);
-
+  }, [selectedFarm]);
 
   if (isLoadingFarms || isUserLoading) {
     return (
@@ -96,8 +99,6 @@ export default function FarmPage() {
     );
   }
 
-  const currentFarm = selectedFarm || farms[0];
-
   return (
     <div className="flex flex-col gap-8">
       <div>
@@ -116,9 +117,9 @@ export default function FarmPage() {
                 {farms.map(farm => (
                   <Button 
                     key={farm.id} 
-                    variant={currentFarm.id === farm.id ? 'secondary' : 'ghost'}
+                    variant={selectedFarm?.id === farm.id ? 'secondary' : 'ghost'}
                     className="w-full justify-start"
-                    onClick={() => handleFarmSelect(farm)}
+                    onClick={() => setSelectedFarmId(farm.id)}
                   >
                     {farm.name}
                   </Button>
@@ -126,19 +127,19 @@ export default function FarmPage() {
               </div>
             </CardContent>
           </Card>
-           <Card>
+           {selectedFarm && <Card>
               <CardHeader>
-                <CardTitle className="font-headline">{currentFarm.name}</CardTitle>
+                <CardTitle className="font-headline">{selectedFarm.name}</CardTitle>
                 <CardDescription>Key information about this farm.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                {currentFarm.location && currentFarm.location.coordinates && (
+                {selectedFarm.location && selectedFarm.location.coordinates && (
                 <div className="flex items-start">
                   <MapPin className="mr-3 mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
                   <div>
                     <p className="font-medium">Location</p>
                     <a 
-                      href={`https://www.google.com/maps/search/?api=1&query=${currentFarm.location.coordinates.latitude},${currentFarm.location.coordinates.longitude}`}
+                      href={`https://www.google.com/maps/search/?api=1&query=${selectedFarm.location.coordinates.latitude},${selectedFarm.location.coordinates.longitude}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-sm text-primary hover:underline flex items-center gap-1"
@@ -152,18 +153,18 @@ export default function FarmPage() {
                   <span className="mr-3 mt-1 text-xl shrink-0">🌱</span>
                   <div>
                     <p className="font-medium">Soil Type</p>
-                    <p className="text-sm text-muted-foreground">{currentFarm.soilType}</p>
+                    <p className="text-sm text-muted-foreground">{selectedFarm.soilType}</p>
                   </div>
                 </div>
                 <div className="flex items-start">
                   <Droplets className="mr-3 mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
                   <div>
                     <p className="font-medium">Irrigation</p>
-                    <p className="text-sm text-muted-foreground">{currentFarm.irrigationMethod}</p>
+                    <p className="text-sm text-muted-foreground">{selectedFarm.irrigationMethod}</p>
                   </div>
                 </div>
               </CardContent>
-            </Card>
+            </Card>}
         </div>
 
         <Card className="lg:col-span-2">
@@ -183,7 +184,7 @@ export default function FarmPage() {
                     <Marker 
                       key={farm.id}
                       position={{ lat: farm.location.coordinates.latitude, lng: farm.location.coordinates.longitude }}
-                      onClick={() => handleFarmSelect(farm)}
+                      onClick={() => setSelectedFarmId(farm.id)}
                       title={farm.name}
                     />
                   ))}
@@ -196,14 +197,14 @@ export default function FarmPage() {
         </Card>
       </div>
       
-      <Card>
+      {selectedFarm && <Card>
         <CardHeader className="flex flex-row items-center justify-between">
             <div>
-                <CardTitle className="font-headline">Crops on {currentFarm.name}</CardTitle>
+                <CardTitle className="font-headline">Crops on {selectedFarm.name}</CardTitle>
                 <CardDescription>Status and metrics for all crops on this farm.</CardDescription>
             </div>
             <Button asChild size="sm">
-                <Link href={`/dashboard/add-crop?farmId=${currentFarm.id}`}>
+                <Link href={`/dashboard/add-crop?farmId=${selectedFarm.id}`}>
                     <PlusCircle className="mr-2 h-4 w-4" />
                     Add Crop
                 </Link>
@@ -236,8 +237,7 @@ export default function FarmPage() {
           </Table>
           }
         </CardContent>
-      </Card>
+      </Card>}
     </div>
   );
 }
-

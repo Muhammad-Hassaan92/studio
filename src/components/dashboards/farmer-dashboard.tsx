@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo } from 'react';
@@ -64,7 +65,6 @@ interface FarmerDashboardProps {
 
 export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   const firestore = useFirestore();
-  const { isUserLoading } = useUser();
 
   const farmsQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
@@ -82,22 +82,22 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   
   
   const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
+  
+  const farmIds = useMemo(() => farms?.map(f => f.id), [farms]);
 
   const alertsQuery = useMemoFirebase(() => {
-    const farmIds = farms?.map(f => f.id) || [];
-    if (!user || !firestore || farmIds.length === 0) return null;
+    if (!user || !firestore || !farmIds || farmIds.length === 0) return null;
     return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'), limit(3));
-  }, [firestore, user, farms]);
+  }, [firestore, user, farmIds]);
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
 
   const advisoriesQuery = useMemoFirebase(() => {
-    const farmIds = farms?.map(f => f.id) || [];
-    if (!user || !firestore || farmIds.length === 0) return null;
+    if (!user || !firestore || !farmIds || farmIds.length === 0) return null;
     return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'), limit(3));
-  }, [firestore, user, farms]);
+  }, [firestore, user, farmIds]);
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
   
-  const isLoading = isLoadingFarms || isUserLoading;
+  const isLoading = isLoadingFarms;
 
   if (isLoading) {
       return (
@@ -156,10 +156,11 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             <BarChartIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <SkeletonLoader isLoading={isLoadingCrops} className="h-8 w-24 mb-1">
+            <SkeletonLoader isLoading={isLoadingCrops} className="h-8 w-24 mb-1" />
+            {!isLoadingCrops && <>
               <div className="text-2xl font-bold">{totalYield} tons</div>
-            </SkeletonLoader>
-            <p className="text-xs text-muted-foreground">across {crops?.length || 0} crop types</p>
+              <p className="text-xs text-muted-foreground">across {crops?.length || 0} crop types</p>
+            </>}
           </CardContent>
         </Card>
         <Card>
@@ -168,10 +169,11 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             <Leaf className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <SkeletonLoader isLoading={isLoadingCrops} className="h-8 w-8 mb-1">
+            <SkeletonLoader isLoading={isLoadingCrops} className="h-8 w-8 mb-1" />
+            {!isLoadingCrops && <>
               <div className="text-2xl font-bold">{attentionCrops}</div>
-            </SkeletonLoader>
-            <p className="text-xs text-muted-foreground">out of {crops?.length || 0} total crops</p>
+              <p className="text-xs text-muted-foreground">out of {crops?.length || 0} total crops</p>
+            </>}
           </CardContent>
         </Card>
         <Card>
@@ -180,10 +182,11 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             <Droplets className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <SkeletonLoader isLoading={isLoadingAlerts} className="h-8 w-12 mb-1">
+            <SkeletonLoader isLoading={isLoadingAlerts} className="h-8 w-12 mb-1" />
+             {!isLoadingAlerts && <>
               <div className="text-2xl font-bold">+{alerts?.length || 0}</div>
-            </SkeletonLoader>
-            <p className="text-xs text-muted-foreground">{highSeverityAlerts} high-severity</p>
+              <p className="text-xs text-muted-foreground">{highSeverityAlerts} high-severity</p>
+             </>}
           </CardContent>
         </Card>
         <Card>
@@ -192,10 +195,11 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             <MessageSquare className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <SkeletonLoader isLoading={isLoadingAdvisories} className="h-8 w-12 mb-1">
+            <SkeletonLoader isLoading={isLoadingAdvisories} className="h-8 w-12 mb-1" />
+            {!isLoadingAdvisories && <>
               <div className="text-2xl font-bold">+{advisories?.filter(a => a.source === "AI").length || 0}</div>
-            </SkeletonLoader>
-            <p className="text-xs text-muted-foreground">generated in the last week</p>
+              <p className="text-xs text-muted-foreground">generated in the last week</p>
+            </>}
           </CardContent>
         </Card>
       </StaggeredList>

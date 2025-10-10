@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { useMemoFirebase } from '@/firebase/hooks/use-memo-firebase';
-import { useUser } from '@/firebase/provider';
+import { useUser, useFirestore } from '@/firebase/provider';
 import { User } from 'firebase/auth';
 import { collection, query, where, collectionGroup, orderBy, limit } from 'firebase/firestore';
 import Link from "next/link";
@@ -16,7 +16,6 @@ import { ChartConfig, ChartContainer, ChartTooltipContent } from "@/components/u
 import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { UserProfile, Farm, Crop, IrrigationAlert, Advisory, WithId } from '@/lib/types';
 import { StaggeredList } from '@/components/StaggeredList';
-import { db } from '@/firebase';
 
 const chartData = [
   { month: "January", yield: 186 },
@@ -66,34 +65,35 @@ interface FarmerDashboardProps {
 }
 
 export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
+  const firestore = useFirestore();
   
   const farmsQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return query(collection(db, 'farms'), where('ownerId', '==', user.uid));
-  }, [db, user]);
+    return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
+  }, [firestore, user]);
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
   const cropsQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(
-      collectionGroup(db, 'crops'),
+      collectionGroup(firestore, 'crops'),
       where('ownerId', '==', user.uid)
     );
-  }, [db, user]);
+  }, [firestore, user]);
   const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
   
   const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
 
   const alertsQuery = useMemoFirebase(() => {
     if (!user || farmIds.length === 0) return null;
-    return query(collection(db, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'), limit(3));
-  }, [db, user, farmIds]);
+    return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'), limit(3));
+  }, [firestore, user, farmIds]);
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
 
   const advisoriesQuery = useMemoFirebase(() => {
     if (!user || farmIds.length === 0) return null;
-    return query(collection(db, 'advisories'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'), limit(3));
-  }, [db, user, farmIds]);
+    return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'), limit(3));
+  }, [firestore, user, farmIds]);
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
   
   const isLoading = isLoadingFarms;

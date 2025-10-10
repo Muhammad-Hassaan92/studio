@@ -1,149 +1,44 @@
-/**
- * @fileoverview Firestore Security Rules for SmartAgro Advisor.
- *
- * Core Philosophy:
- * This ruleset employs a strict user-ownership model for private data, while allowing public read access to certain collections.
- * All write operations require authentication and proper authorization.
- *
- * Data Structure:
- * - /users/{userId}: Stores user profile information, accessible only to the owner.
- * - /farms/{farmId}: Stores farm data, owned by a specific user.
- * - /farms/{farmId}/crops/{cropId}: Subcollection of crops belonging to a farm.
- * - /advisories/{advisoryId}: Stores advisory messages. Publicly readable, but owner-writeable.
- * - /alerts/{alertId}: Stores irrigation alerts. Publicly readable, but writeable by owner.
- *
- * Key Security Decisions:
- * - User profiles are private and only accessible to the owning user.
- * - Farms and their associated crops are owned by a user and write-protected accordingly.
- * - Public read access to advisories and alerts enables open data consumption, while write access is restricted to owners.
- * - Data model does not contains role-based access control, so no logic for global "admin" roles is implemented.
- * - No user listing is allowed.
- *
- * Denormalization for Authorization:
- * - Farm documents contain an `ownerId` field, which is used to authorize write access.
- * - Crop documents contain `farmId` and `ownerId` fields which are used to authorize write access.
- *
- * Structural Segregation:
- * - Private user data is stored under `/users/{userId}`, ensuring it's separate from public collections.
- */
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /**
-     * @description Controls access to user profile documents.
-     * @path /users/{userId}
-     * @allow (create) - If the user's UID matches the userId.
-     * @allow (get, update, delete) - If the user's UID matches the userId.
-     * @deny (list) - User listing is not allowed.
-     * @deny (create, update, delete) - If the user's UID does not match the userId.
-     * @principle Enforces document ownership for writes, restricts access to a user's own data tree.
-     */
-    match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description Controls access to farm documents.
-     * @path /farms/{farmId}
-     * @allow (create) - If the user is signed in and the ownerId matches the UID.
-     * @allow (get, list) - If true (public read).
-     * @allow (update, delete) - If the user is the owner of the farm.
-     * @deny (create, update, delete) - If the user is not the owner of the farm.
-     * @principle Enforces document ownership for writes.
-     */
-    match /farms/{farmId} {
-      allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
-      allow update: if isExistingOwner(resource.data.ownerId);
-      allow delete: if isExistingOwner(resource.data.ownerId);
-    }
-
-    /**
-     * @description Controls access to crop documents within a farm.
-     * @path /farms/{farmId}/crops/{cropId}
-     * @allow (create) - If the user is signed in and the ownerId matches the UID and farmId is correct.
-     * @allow (get, list) - If the user is the owner of the parent farm.
-     * @allow (update, delete) - If the user is the owner of the farm and the document exists.
-     * @deny (create, update, delete) - If the user is not the owner of the farm.
-     * @principle Enforces document ownership for writes, validates relational integrity.
-     */
-    match /farms/{farmId}/crops/{cropId} {
-      allow get, list: if resource.data.ownerId == request.auth.uid;
-      allow create: if isSignedIn()
-                      && request.resource.data.ownerId == request.auth.uid
-                      && request.resource.data.farmId == farmId;
-      allow update: if isExistingOwner(resource.data.ownerId) && resource.data.farmId == farmId;
-      allow delete: if isExistingOwner(resource.data.ownerId) && resource.data.farmId == farmId;
-    }
-
-    /**
-     * @description Controls access to advisory documents.
-     * @path /advisories/{advisoryId}
-     * @allow (get, list) - If true (public read).
-     * @allow (create) - If the user is signed in.
-     * @allow (update, delete) - If false; // TODO: Add owner validation once the schema is updated with an ownership field.
-     * @principle Allows public read access, restricts write access to owners (if applicable).
-     */
-    match /advisories/{advisoryId} {
-        allow get, list: if true;
-        allow create: if isSignedIn();
-        allow update, delete: if false;  // TODO: Add owner validation once the schema is updated with an ownership field.
-    }
-
-    /**
-     * @description Controls access to irrigation alert documents.
-     * @path /alerts/{alertId}
-     * @allow (get, list) - If true (public read).
-     * @allow (create) - If the user is signed in.
-     * @allow (update, delete) - If false; // TODO: Add owner validation once the schema is updated with an ownership field.
-     * @principle Allows public read access, restricts write access to owners (if applicable).
-     */
-    match /alerts/{alertId} {
-      allow get, list: if true;
-      allow create: if isSignedIn();
-      allow update, delete: if false;  // TODO: Add owner validation once the schema is updated with an ownership field.
-    }
-
-    /**
-     * @description Helper function to check if the user is signed in.
-     */
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    /**
-     * @description Helper function to check if the user is the owner of the resource.
-     * @param {string} userId - The user ID to compare against the request's auth UID.
-     * @return {bool} - True if the user is the owner, false otherwise.
-     */
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    /**
-     * @description Helper function to check if the user is the owner of the resource and the resource exists.
-     * @param {string} userId - The user ID to compare against the resource's ownerId.
-     * @return {bool} - True if the user is the owner and the resource exists, false otherwise.
-     */
-    function isExistingOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId && resource != null;
-    }
-
-    
-    /**
-     * @description Deny all operations on any unmatched paths (including root collection listing).
-     * @path Any path not matched by the above rules
-     * @deny (get, list, create, update, delete) All operations on unmatched paths.
-     * @principle Prevents unauthorized access to any undefined collections or root listing.
-     */
+    // Deny all access by default
     match /{document=**} {
-      allow get, list, create, update, delete: if false;
+      allow read, write: if false;
     }
 
+    // Users can read and write their own profile
+    match /users/{userId} {
+      allow read, update: if request.auth.uid == userId;
+      allow create: if request.auth.uid != null;
+    }
+
+    // Farms can be read by their owner or an advisor, and written by their owner.
+    match /farms/{farmId} {
+      allow read: if resource.data.ownerId == request.auth.uid || request.auth.token.role == 'advisor';
+      allow create, update, delete: if resource.data.ownerId == request.auth.uid;
+
+      // Crops can be read by the farm owner or an advisor, and written by the farm owner.
+      match /crops/{cropId} {
+        allow read: if get(/databases/$(database)/documents/farms/$(farmId)).data.ownerId == request.auth.uid || request.auth.token.role == 'advisor';
+        allow create, update, delete: if get(/databases/$(database)/documents/farms/$(farmId)).data.ownerId == request.auth.uid;
+      }
+    }
+
+    // Advisories can be read by all authenticated users.
+    match /advisories/{advisoryId} {
+      allow read: if request.auth.uid != null;
+    }
+
+    // Alerts can be read by all authenticated users.
+    match /alerts/{alertId} {
+      allow read: if request.auth.uid != null;
+    }
+
+    // Admins have full access to all resources.
+    match /{document=**} {
+      allow read, write: if request.auth.token.role == 'admin';
+    }
   }
 }

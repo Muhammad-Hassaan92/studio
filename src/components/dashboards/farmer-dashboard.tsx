@@ -1,8 +1,8 @@
-
 'use client';
 
 import { useMemo } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useCollection } from '@/firebase/firestore/use-collection';
+import { useMemoFirebase } from '@/firebase/hooks/use-memo-firebase';
 import { useUser } from '@/firebase/provider';
 import { User } from 'firebase/auth';
 import { collection, query, where, collectionGroup, orderBy, limit } from 'firebase/firestore';
@@ -16,6 +16,7 @@ import { ChartConfig, ChartContainer, ChartTooltipContent } from "@/components/u
 import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { UserProfile, Farm, Crop, IrrigationAlert, Advisory, WithId } from '@/lib/types';
 import { StaggeredList } from '@/components/StaggeredList';
+import { db } from '@/firebase';
 
 const chartData = [
   { month: "January", yield: 186 },
@@ -65,35 +66,34 @@ interface FarmerDashboardProps {
 }
 
 export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
-  const firestore = useFirestore();
   
   const farmsQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
-  }, [firestore, user]);
+    return query(collection(db, 'farms'), where('ownerId', '==', user.uid));
+  }, [db, user]);
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
   const cropsQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(
-      collectionGroup(firestore, 'crops'),
+      collectionGroup(db, 'crops'),
       where('ownerId', '==', user.uid)
     );
-  }, [firestore, user]);
+  }, [db, user]);
   const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
   
   const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
 
   const alertsQuery = useMemoFirebase(() => {
     if (!user || farmIds.length === 0) return null;
-    return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'), limit(3));
-  }, [firestore, user, farmIds]);
+    return query(collection(db, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'), limit(3));
+  }, [db, user, farmIds]);
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
 
   const advisoriesQuery = useMemoFirebase(() => {
     if (!user || farmIds.length === 0) return null;
-    return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'), limit(3));
-  }, [firestore, user, farmIds]);
+    return query(collection(db, 'advisories'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'), limit(3));
+  }, [db, user, farmIds]);
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
   
   const isLoading = isLoadingFarms;
@@ -138,7 +138,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   }
 
   const totalYield = (crops?.reduce((sum, crop) => sum + (crop.yieldEstimate || 0), 0) || 0).toFixed(1);
-  const attentionCrops = crops?.filter(crop => (crop as any).healthStatus !== 'Healthy').length || 0;
+  const attentionCrops = crops?.filter(crop => crop.healthStatus !== 'Healthy').length || 0;
   const highSeverityAlerts = alerts?.filter(a => a.severity === 'High').length || 0;
   
   return (
@@ -231,13 +231,13 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
               <SkeletonLoader isLoading={isLoadingCrops} className="h-10 w-full" />
               {!isLoadingCrops && crops?.map(crop => (
                 <div key={crop.id} className="flex items-center">
-                  <Leaf className={`h-5 w-5 mr-3 ${getHealthStatusColor((crop as any).healthStatus)}`} />
+                  <Leaf className={`h-5 w-5 mr-3 ${getHealthStatusColor(crop.healthStatus)}`} />
                   <div className="flex-1">
                     <p className="font-medium">{crop.cropName}</p>
-                    <p className={`text-sm ${getHealthStatusColor((crop as any).healthStatus)}`}>{(crop as any).healthStatus}</p>
+                    <p className={`text-sm ${getHealthStatusColor(crop.healthStatus)}`}>{crop.healthStatus}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-mono text-sm">{(crop as any).soilMoisture}%</p>
+                    <p className="font-mono text-sm">{crop.soilMoisture}%</p>
                     <p className="text-xs text-muted-foreground">Moisture</p>
                   </div>
                 </div>

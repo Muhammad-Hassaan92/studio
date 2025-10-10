@@ -1,19 +1,17 @@
-
 'use client';
-    
+
 import { useState, useEffect } from 'react';
 import {
-  DocumentReference,
   onSnapshot,
+  doc,
+  DocumentReference,
   DocumentData,
   FirestoreError,
-  DocumentSnapshot,
 } from 'firebase/firestore';
+import { db } from '@/firebase';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
-
-/** Utility type to add an 'id' field to a given type T. */
-type WithId<T> = T & { id: string };
+import { WithId } from './use-collection';
 
 /**
  * Interface for the return value of the useDoc hook.
@@ -21,35 +19,38 @@ type WithId<T> = T & { id: string };
  */
 export interface UseDocResult<T> {
   data: WithId<T> | null; // Document data with ID, or null.
-  isLoading: boolean;       // True if loading.
+  isLoading: boolean; // True if loading.
   error: FirestoreError | Error | null; // Error object, or null.
 }
 
 /**
  * React hook to subscribe to a single Firestore document in real-time.
- * Handles nullable references.
+ * It is safe for SSR and includes safeguards against common issues like invalid
+ * paths and infinite re-renders.
  *
- * IMPORTANT! YOU MUST MEMOIZE the inputted memoizedTargetRefOrQuery or BAD THINGS WILL HAPPEN
- * use useMemo to memoize it per React guidence.  Also make sure that it's dependencies are stable
- * references
+ * IMPORTANT: The document reference passed to this hook MUST be memoized,
+ * ideally using the `useMemoFirebase` helper. This is enforced by a runtime check.
  *
- *
- * @template T Optional type for document data. Defaults to any.
- * @param {DocumentReference<DocumentData> | null | undefined} docRef -
- * The Firestore DocumentReference. Waits if null/undefined.
- * @returns {UseDocResult<T>} Object with data, isLoading, error.
+ * @template T The expected type of the document.
+ * @param {DocumentReference<DocumentData> | null | undefined} memoizedDocRef
+ * The memoized Firestore DocumentReference. If null or undefined, the hook
+ * will not execute a query and will return a non-loading state with null data.
+ * @returns {UseDocResult<T>} An object with `data`, `isLoading`, and `error` properties.
  */
 export function useDoc<T = any>(
-  memoizedDocRef: DocumentReference<DocumentData> | null | undefined,
+  memoizedDocRef: (DocumentReference<DocumentData> & { __memo?: boolean }) | null | undefined
 ): UseDocResult<T> {
-  type StateDataType = WithId<T> | null;
-
-  const [data, setData] = useState<StateDataType>(null);
+  const [data, setData] = useState<WithId<T> | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
 
+  if (memoizedDocRef && !memoizedDocRef.__memo) {
+    throw new Error(
+      'A document reference passed to useDoc was not properly memoized using useMemoFirebase. This will cause infinite render loops.'
+    );
+  }
+
   useEffect(() => {
-    // CRITICAL FIX: If the docRef is not ready, set state to not loading and exit.
     if (!memoizedDocRef) {
       setData(null);
       setIsLoading(false);
@@ -59,28 +60,28 @@ export function useDoc<T = any>(
 
     setIsLoading(true);
     setError(null);
+    setData(null);
 
     const unsubscribe = onSnapshot(
       memoizedDocRef,
-      (snapshot: DocumentSnapshot<DocumentData>) => {
-        if (snapshot.exists()) {
-          setData({ ...(snapshot.data() as T), id: snapshot.id });
+      (doc) => {
+        if (doc.exists()) {
+          setData({ ...(doc.data() as T), id: doc.id });
         } else {
+          // When the document does not exist, it's not an error, but there is no data.
           setData(null);
         }
-        setError(null);
         setIsLoading(false);
       },
       (error: FirestoreError) => {
         const contextualError = new FirestorePermissionError({
-          operation: 'get',
+          operation: 'read',
           path: memoizedDocRef.path,
-        })
-
-        setError(contextualError)
-        setData(null)
-        setIsLoading(false)
-
+        });
+        console.error(`Firestore permission error on path: '${memoizedDocRef.path}'`, error);
+        setError(contextualError);
+        setData(null);
+        setIsLoading(false);
         errorEmitter.emit('permission-error', contextualError);
       }
     );

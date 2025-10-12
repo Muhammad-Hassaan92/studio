@@ -43,11 +43,11 @@ export default function AddFarmPage() {
     googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY!,
   });
 
-  const onMapClick = useCallback((e: google.maps.MapMouseEvent) => {
+  const onMapClick = (e: google.maps.MapMouseEvent) => {
     if (e.latLng) {
       setMarkerPosition(e.latLng.toJSON());
     }
-  }, []);
+  };
 
   const handleAddFarm = async (e: React.FormEvent) => {
     e.preventDefault();

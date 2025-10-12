@@ -27,8 +27,8 @@ const center = {
 
 export default function AddFarmPage() {
   const router = useRouter();
-  const firestore = useFirestore();
-  const { user } = useUser();
+  const getFirestore = useFirestore; // Get the hook function itself
+  const { user, isUserLoading } = useUser();
   const { toast } = useToast();
   
   const [farmName, setFarmName] = useState('');
@@ -51,6 +51,8 @@ export default function AddFarmPage() {
 
   const handleAddFarm = async (e: React.FormEvent) => {
     e.preventDefault();
+    const firestore = getFirestore(); // Get the firestore instance inside the handler
+
     if (!user) {
       toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in to add a farm.' });
       return;
@@ -152,7 +154,7 @@ export default function AddFarmPage() {
               <p className="text-xs text-muted-foreground">Click on the map to pin your farm's location.</p>
             </div>
 
-            <Button type="submit" className="w-full font-bold" disabled={isLoading}>
+            <Button type="submit" className="w-full font-bold" disabled={isLoading || isUserLoading}>
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Add Farm
             </Button>

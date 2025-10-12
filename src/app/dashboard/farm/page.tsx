@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, where, collectionGroup, Query } from 'firebase/firestore';
@@ -64,7 +64,7 @@ export default function FarmPage() {
   }, [farms, selectedFarmId]);
 
   // Effect to set initial selected farm
-  React.useEffect(() => {
+  useEffect(() => {
     if (farms && farms.length > 0 && !selectedFarmId) {
       setSelectedFarmId(farms[0].id);
     }

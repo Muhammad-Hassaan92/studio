@@ -1,142 +1,154 @@
 /**
- * @fileOverview Firestore Security Rules for the ZaraiSense AgriTech app.
- *
- * Core Philosophy:
- * This ruleset prioritizes a user-ownership model for most data, with exceptions for global advisories and alerts.
- * Users can only read and write their own profile data. Farms and Crops are also owned by users.
- * Advisors are not granted any special permissions in this prototype.
- * Admins are not granted any special permissions in this prototype.
+ * @file Firestore Security Rules
+ * @description This ruleset enforces a strict user-ownership model for the SmartAgro Advisor application,
+ * ensuring that users (farmers) can only access their own data.
  *
  * Data Structure:
- * - /users/{userId}: Stores public user profiles.
- * - /farms/{farmId}: Stores farm data, owned by a specific user.
- * - /farms/{farmId}/crops/{cropId}: Stores crop data, related to a specific farm and owned by the farm's owner.
- * - /advisories/{advisoryId}: Stores advisory messages.
- * - /alerts/{alertId}: Stores irrigation alerts.
+ * - User profiles are stored under `/users/{userId}`.
+ * - Farms are stored under `/farms/{farmId}`, with the `ownerId` field indicating ownership.
+ * - Crops are stored as subcollections under farms (`/farms/{farmId}/crops/{cropId}`), also with an `ownerId` field.
+ * - Advisories are stored under `/advisories/{advisoryId}`, with a `farmId` to associate them with a farm.
+ * - Alerts are stored under `/alerts/{alertId}`, with `farmId` and `cropId` fields.
+ * - Crop health results are stored under `/cropHealthResults/{resultId}`, with a `userId` indicating who requested the analysis.
  *
  * Key Security Decisions:
- * - User listing is disallowed to prevent unauthorized data scraping.
- * - The data schema is not fully validated to allow rapid prototyping.
- * - There are no role-based permissions (advisor or admin) implemented in this prototype.
- * - Public read access is granted for advisories and alerts.
+ * - Users can only read and write their own profile data.
+ * - Users can only create, read, update, and delete farms they own.
+ * - Users can only create, read, update, and delete crops on farms they own.
+ * - Advisories are publicly readable, but only the system can create them (no user creation allowed).  Updates/deletes are disallowed.
+ * - Alerts are publicly readable, but only the system can create them (no user creation allowed). Updates/deletes are disallowed.
+ * - Crop health results are user-specific.
+ * - Listing of advisories and alerts is allowed for all users.
  *
  * Denormalization for Authorization:
- * The `Crop` entity includes the `ownerId` field to simplify security rules and avoid costly `get()` operations on the `Farm` document.
+ * - The `Farm` and `Crop` entities include an `ownerId` field to simplify ownership checks.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Enforces user-ownership for profile data.
+     * @description Controls access to user profile information.
      * @path /users/{userId}
-     * @allow (create) - A user can create their own profile if the UID matches.
-     * @allow (get, list) - A user can read their own profile.
-     * @allow (update) - A user can update their own profile.
-     * @allow (delete) - A user can delete their own profile.
-     * @deny (create) - A user cannot create a profile for another user.
-     * @deny (get, list) - A user cannot read another user's profile.
-     * @deny (update) - A user cannot update another user's profile.
-     * @deny (delete) - A user cannot delete another user's profile.
+     * @allow (read, write) if the user is signed in and the requested userId matches their own UID.
+     * @deny (read, write) if the user is not signed in or the userId does not match their UID.
      * @principle Enforces document ownership for writes.
      */
     match /users/{userId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if false; // Listing users is not permitted
-      allow create: if isOwner(userId) && request.resource.data.uid == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.uid == resource.data.uid;
-      allow delete: if isExistingOwner(userId);
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if false; // User listing is not allowed.
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Enforces user-ownership for farms.
+     * @description Controls access to crops subcollection for a farm.
+     * @path /farms/{farmId}/crops/{cropId}
+     * @allow (read, write) if the user is signed in and owns the farm.
+     * @deny (read, write) if the user is not signed in or does not own the farm.
+     * @principle Enforces document ownership for writes in a subcollection.
+     */
+    match /farms/{farmId}/crops/{cropId} {
+      allow get: if isSignedIn() && isFarmOwner(farmId);
+      allow list: if isSignedIn() && isFarmOwner(farmId);
+      allow create: if isSignedIn() && isFarmOwner(farmId);
+      allow update: if isSignedIn() && isFarmOwner(farmId) && resource != null;
+      allow delete: if isSignedIn() && isFarmOwner(farmId) && resource != null;
+    }
+
+    /**
+     * @description Controls access to farm documents.
      * @path /farms/{farmId}
-     * @allow (create) - A user can create a farm if they are the owner.
-     * @allow (get, list) - Any authenticated user can read a farm's data.
-     * @allow (update) - Only the owner can update the farm.
-     * @allow (delete) - Only the owner can delete the farm.
-     * @deny (create) - A user cannot create a farm for another user.
-     * @deny (update) - A user cannot update a farm they don't own.
-     * @deny (delete) - A user cannot delete a farm they don't own.
+     * @allow (read, write) if the user is signed in and owns the farm.
+     * @deny (read, write) if the user is not signed in or does not own the farm.
      * @principle Enforces document ownership for writes.
      */
     match /farms/{farmId} {
-      function isOwner(ownerId) {
-        return request.auth != null && request.auth.uid == ownerId;
-      }
-      function isExistingOwner(ownerId) {
-        return isOwner(ownerId) && resource != null;
-      }
-
-      allow get, list: if true;
-      allow create: if request.auth != null; // Any authed user can create a farm.
-      allow update: if isExistingOwner(resource.data.ownerId);
-      allow delete: if isExistingOwner(resource.data.ownerId);
+      allow get: if isSignedIn() && isFarmOwner(farmId);
+      allow list: if isSignedIn() && isOwnerFromFarmList();
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isSignedIn() && isExistingFarmOwner(farmId);
+      allow delete: if isSignedIn() && isExistingFarmOwner(farmId);
     }
 
     /**
-     * @description Enforces user-ownership for crops within a farm.
-     * @path /farms/{farmId}/crops/{cropId}
-     * @allow (create) - A user can create a crop if they own the parent farm.
-     * @allow (get, list) - Any authenticated user can read crop data.
-     * @allow (update) - Only the owner of the parent farm can update the crop.
-     * @allow (delete) - Only the owner of the parent farm can delete the crop.
-     * @deny (create) - A user cannot create a crop for a farm they don't own.
-     * @deny (update) - A user cannot update a crop if they don't own the parent farm.
-     * @deny (delete) - A user cannot delete a crop if they don't own the parent farm.
-     * @principle Enforces document ownership and relational integrity.
-     */
-    match /farms/{farmId}/crops/{cropId} {
-        function isOwner(ownerId) {
-            return request.auth != null && request.auth.uid == ownerId;
-        }
-        function isExistingOwner(ownerId) {
-            return isOwner(ownerId) && resource != null;
-        }
-
-        allow get, list: if true;
-        allow create: if request.auth != null; // Any authed user can create a crop
-        allow update: if isExistingOwner(resource.data.ownerId);
-        allow delete: if isExistingOwner(resource.data.ownerId);
-    }
-
-    /**
-     * @description Allows public read access to advisories.
+     * @description Controls access to advisory documents.
      * @path /advisories/{advisoryId}
-     * @allow (get, list) - Anyone can read advisories.
-     * @allow (create) - No one can create advisories.
-     * @allow (update) - No one can update advisories.
-     * @allow (delete) - No one can delete advisories.
-     * @principle Grants public read access.
+     * @allow (read) Allow any user to read advisories.
+     * @deny (create, update, delete) No user is allowed to create, update, or delete advisories. Only the system can.
+     * @principle Advisories are publicly readable, but only the system can manage them.
      */
     match /advisories/{advisoryId} {
       allow get, list: if true;
-      allow create: if false;
+      allow create: if false; // TODO: Implement server-only access using custom claims
       allow update: if false;
       allow delete: if false;
     }
 
     /**
-     * @description Allows public read access to irrigation alerts.
+     * @description Controls access to irrigation alert documents.
      * @path /alerts/{alertId}
-     * @allow (get, list) - Anyone can read irrigation alerts.
-     * @allow (create) - No one can create irrigation alerts.
-     * @allow (update) - No one can update irrigation alerts.
-     * @allow (delete) - No one can delete irrigation alerts.
-     * @principle Grants public read access.
+     * @allow (read) Allow any user to read alerts.
+     * @deny (create, update, delete) No user is allowed to create, update, or delete alerts. Only the system can.
+     * @principle Alerts are publicly readable, but only the system can manage them.
      */
     match /alerts/{alertId} {
       allow get, list: if true;
-      allow create: if false;
+      allow create: if false;  // TODO: Implement server-only access using custom claims
       allow update: if false;
       allow delete: if false;
+    }
+
+    /**
+     * @description Controls access to crop health result documents.
+     * @path /cropHealthResults/{resultId}
+     * @allow (read, write) if the user is signed in and the userId matches their own UID.
+     * @deny (read, write) if the user is not signed in or the userId does not match their UID.
+     * @principle Enforces document ownership for writes.
+     */
+    match /cropHealthResults/{resultId} {
+      allow get: if isSignedIn() && isCropHealthResultOwner(resultId);
+      allow list: if isSignedIn() && isOwnerFromCropHealthResultList();
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn() && isExistingCropHealthResultOwner(resultId);
+      allow delete: if isSignedIn() && isExistingCropHealthResultOwner(resultId);
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    function isFarmOwner(farmId) {
+        return isSignedIn() && get(/databases/$(database)/documents/farms/$(farmId)).data.ownerId == request.auth.uid;
+    }
+
+    function isExistingFarmOwner(farmId) {
+      return isFarmOwner(farmId) && resource != null;
+    }
+
+    function isCropHealthResultOwner(resultId) {
+        return isSignedIn() && get(/databases/$(database)/documents/cropHealthResults/$(resultId)).data.userId == request.auth.uid;
+    }
+
+    function isExistingCropHealthResultOwner(resultId) {
+      return isCropHealthResultOwner(resultId) && resource != null;
+    }
+
+    function isOwnerFromFarmList() {
+        return isSignedIn() && request.auth.uid == resource.data.ownerId;
+    }
+
+    function isOwnerFromCropHealthResultList() {
+        return isSignedIn() && request.auth.uid == resource.data.userId;
     }
   }
 }

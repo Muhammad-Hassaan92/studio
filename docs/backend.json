@@ -8,7 +8,7 @@
         "uid": { "type": "string", "description": "Unique identifier for the user (Firebase UID)." },
         "name": { "type": "string", "description": "The user's full name." },
         "email": { "type": "string", "description": "The user's email address.", "format": "email" },
-        "role": { "type": "string", "description": "The user's role in the application.", "enum": ["farmer", "advisor", "admin"] },
+        "role": { "type": "string", "description": "The user's role in the application." },
         "preferredLanguage": { "type": "string", "description": "The user's preferred language (e.g., en, ur)." },
         "createdAt": { "type": "string", "description": "Timestamp indicating when the user account was created.", "format": "date-time" }
       },
@@ -64,12 +64,13 @@
       "description": "An advisory message or recommendation for a farmer.",
       "properties": {
         "farmId": { "type": "string", "description": "The ID of the farm this advisory is for." },
+        "ownerId": { "type": "string", "description": "The UID of the user who owns the farm." },
         "title": { "type": "string", "description": "The title of the advisory." },
         "message": { "type": "string", "description": "The detailed content of the advisory message." },
         "timestamp": { "type": "string", "format": "date-time", "description": "When the advisory was created." },
         "source": { "type": "string", "description": "The origin of the advisory.", "enum": ["AI", "Advisor"] }
       },
-      "required": ["farmId", "title", "message", "timestamp", "source"]
+      "required": ["farmId", "ownerId", "title", "message", "timestamp", "source"]
     },
     "IrrigationAlert": {
       "title": "Irrigation Alert",
@@ -77,13 +78,14 @@
       "description": "An alert regarding irrigation needs for a crop.",
       "properties": {
         "farmId": { "type": "string", "description": "The ID of the farm associated with the alert." },
+        "ownerId": { "type": "string", "description": "The UID of the user who owns the farm." },
         "cropId": { "type": "string", "description": "The ID of the crop the alert is for." },
         "cropType": { "type": "string", "description": "The type of crop." },
         "message": { "type": "string", "description": "The alert message." },
         "timestamp": { "type": "string", "format": "date-time", "description": "When the alert was triggered." },
         "severity": { "type": "string", "enum": ["Low", "Medium", "High"], "description": "The severity level of the alert." }
       },
-      "required": ["farmId", "cropId", "message", "timestamp", "severity"]
+      "required": ["farmId", "cropId", "ownerId", "message", "timestamp", "severity"]
     },
     "CropHealthResult": {
       "title": "Crop Health Result",

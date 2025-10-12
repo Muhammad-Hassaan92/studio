@@ -86,15 +86,15 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
 
   const alertsQuery = useMemoFirebase(() => {
-    if (!user || farmIds.length === 0) return null;
+    if (!user || isLoadingFarms || farmIds.length === 0) return null;
     return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'), limit(3));
-  }, [firestore, user, farmIds]);
+  }, [firestore, user, farmIds, isLoadingFarms]);
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
 
   const advisoriesQuery = useMemoFirebase(() => {
-    if (!user || farmIds.length === 0) return null;
+    if (!user || isLoadingFarms || farmIds.length === 0) return null;
     return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'), limit(3));
-  }, [firestore, user, farmIds]);
+  }, [firestore, user, farmIds, isLoadingFarms]);
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
   
   const isLoading = isLoadingFarms;
@@ -320,5 +320,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
       </div>
     </div>
   );
+
+    
 
     

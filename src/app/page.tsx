@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/logo';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/firebase';
+import { useAuth, useUser } from '@/firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { Loader2, Wheat } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -30,11 +30,12 @@ const createSession = async (idToken: string) => {
 export default function LoginPage() {
   const router = useRouter();
   const getAuth = useAuth; // Get the hook function itself
+  const { isUserLoading } = useUser();
   const { toast } = useToast();
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isSigningIn, setIsSigningIn] = useState(false);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,7 +44,7 @@ export default function LoginPage() {
       toast({ variant: 'destructive', title: 'Error', description: 'Authentication service is not ready. Please try again.' });
       return;
     }
-    setIsLoading(true);
+    setIsSigningIn(true);
 
     try {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
@@ -60,9 +61,11 @@ export default function LoginPage() {
         description: error.message || 'Please check your credentials and try again.',
       });
     } finally {
-      setIsLoading(false);
+      setIsSigningIn(false);
     }
   };
+
+  const isLoading = isUserLoading || isSigningIn;
 
   return (
     <div className="relative flex min-h-screen w-full flex-col items-center justify-center bg-gradient-to-br from-green-50 via-lime-50 to-emerald-50 dark:from-gray-900 dark:via-green-900/20 dark:to-gray-900">
@@ -94,6 +97,7 @@ export default function LoginPage() {
                   required 
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  disabled={isLoading}
                 />
               </div>
               <div className="space-y-2">
@@ -105,11 +109,12 @@ export default function LoginPage() {
                   required 
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  disabled={isLoading}
                 />
               </div>
               <Button type="submit" className="w-full font-bold !mt-6" disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Sign In
+                {isSigningIn ? 'Signing In...' : isUserLoading ? 'Loading...' : 'Sign In'}
               </Button>
             </form>
           </CardContent>

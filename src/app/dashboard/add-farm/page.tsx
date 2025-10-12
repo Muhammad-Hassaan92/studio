@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,7 +12,7 @@ import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
 import { collection, serverTimestamp, GeoPoint } from 'firebase/firestore';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
-import { GoogleMap, useJsApiLoader, Marker } from '@react-google-maps/api';
+import { GoogleMap, Marker } from '@react-google-maps/api';
 
 const containerStyle = {
   width: '100%',
@@ -38,10 +38,7 @@ export default function AddFarmPage() {
   const [markerPosition, setMarkerPosition] = useState<google.maps.LatLngLiteral | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const { isLoaded } = useJsApiLoader({
-    id: 'google-map-script',
-    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY!,
-  });
+  const isMapLoaded = typeof window !== 'undefined' && !!window.google;
 
   const onMapClick = (e: google.maps.MapMouseEvent) => {
     if (e.latLng) {
@@ -80,7 +77,7 @@ export default function AddFarmPage() {
         createdAt: serverTimestamp(),
       };
       
-      await addDocumentNonBlocking(farmsCollection, farmData);
+      addDocumentNonBlocking(farmsCollection, farmData);
 
       toast({ title: 'Farm Added!', description: `${farmName} has been successfully added.` });
       router.push('/dashboard/farm');
@@ -139,7 +136,7 @@ export default function AddFarmPage() {
             <div className='space-y-2'>
               <Label>Farm Location</Label>
               <p className="text-sm text-muted-foreground">Click on the map to place a pin for your farm's location.</p>
-              {isLoaded ? (
+              {isMapLoaded ? (
                 <GoogleMap
                   mapContainerStyle={containerStyle}
                   center={defaultCenter}

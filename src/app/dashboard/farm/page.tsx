@@ -1,11 +1,10 @@
 
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, where, collectionGroup, Query } from 'firebase/firestore';
-import { Badge } from "@/components/ui/badge";
+import { collection, query, where } from 'firebase/firestore';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -13,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Farm, Crop } from '@/lib/types';
 import { MapPin, Droplets, ExternalLink, PlusCircle } from "lucide-react";
 import { format } from "date-fns";
-import { GoogleMap, useJsApiLoader, Marker } from '@react-google-maps/api';
+import { GoogleMap, Marker } from '@react-google-maps/api';
 
 const mapContainerStyle = {
   width: '100%',
@@ -34,24 +33,13 @@ export default function FarmPage() {
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
   const cropsQuery = useMemoFirebase(() => {
-    if (
-      isUserLoading ||
-      !user ||
-      !user.uid ||
-      !firestore ||
-      !selectedFarmId // ✅ added this check
-    )
-      return null;
-  
+    if (!firestore || !selectedFarmId) return null;
     return query(collection(firestore, `farms/${selectedFarmId}/crops`));
-  }, [firestore, user, isUserLoading, selectedFarmId]);
+  }, [firestore, selectedFarmId]);
   
   const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
 
-  const { isLoaded } = useJsApiLoader({
-    id: 'google-map-script',
-    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY!,
-  });
+  const isMapLoaded = typeof window !== 'undefined' && !!window.google;
 
   const selectedFarm = useMemo(() => {
     if (farms && farms.length > 0) {
@@ -63,7 +51,6 @@ export default function FarmPage() {
     return null;
   }, [farms, selectedFarmId]);
 
-  // Effect to set initial selected farm
   useEffect(() => {
     if (farms && farms.length > 0 && !selectedFarmId) {
       setSelectedFarmId(farms[0].id);
@@ -181,7 +168,7 @@ export default function FarmPage() {
             <CardTitle className="font-headline">Farm Map</CardTitle>
           </CardHeader>
           <CardContent>
-            {isLoaded ? (
+            {isMapLoaded ? (
               <div style={mapContainerStyle}>
                 <GoogleMap
                   mapContainerStyle={{ width: '100%', height: '100%' }}

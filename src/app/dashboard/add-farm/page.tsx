@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useCallback } from 'react';
@@ -9,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
 import { collection, serverTimestamp, GeoPoint } from 'firebase/firestore';
-import { Loader2, ArrowLeft, MapPin } from 'lucide-react';
+import { Loader2, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { GoogleMap, useJsApiLoader, Marker } from '@react-google-maps/api';
 
@@ -44,10 +45,7 @@ export default function AddFarmPage() {
 
   const onMapClick = useCallback((e: google.maps.MapMouseEvent) => {
     if (e.latLng) {
-      setMarkerPosition({
-        lat: e.latLng.lat(),
-        lng: e.latLng.lng(),
-      });
+      setMarkerPosition(e.latLng.toJSON());
     }
   }, []);
 
@@ -81,7 +79,7 @@ export default function AddFarmPage() {
       await addDocumentNonBlocking(farmsCollection, farmData);
 
       toast({ title: 'Farm Added!', description: `${farmName} has been successfully added.` });
-      router.push('/dashboard');
+      router.push('/dashboard/farm');
 
     } catch (error: any) {
       console.error('Add Farm Error:', error);
@@ -98,9 +96,9 @@ export default function AddFarmPage() {
   return (
     <div>
       <Button asChild variant="ghost" className="mb-4">
-        <Link href="/dashboard">
+        <Link href="/dashboard/farm">
           <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Dashboard
+          Back to My Farms
         </Link>
       </Button>
       <Card className="w-full max-w-4xl mx-auto shadow-lg">

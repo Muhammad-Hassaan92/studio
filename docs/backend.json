@@ -84,6 +84,21 @@
         "severity": { "type": "string", "enum": ["Low", "Medium", "High"], "description": "The severity level of the alert." }
       },
       "required": ["farmId", "cropId", "message", "timestamp", "severity"]
+    },
+    "CropHealthResult": {
+      "title": "Crop Health Result",
+      "type": "object",
+      "description": "The result of a crop health analysis.",
+      "properties": {
+        "userId": { "type": "string", "description": "The UID of the user who requested the analysis." },
+        "crop": { "type": "string", "description": "The type of crop analyzed." },
+        "imageUrl": { "type": "string", "description": "URL of the uploaded image in Firebase Storage." },
+        "disease": { "type": "string", "description": "The detected disease or health status." },
+        "confidence": { "type": "string", "description": "The confidence level of the diagnosis." },
+        "advice": { "type": "string", "description": "Recommended treatment or action." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the analysis was performed." }
+      },
+      "required": ["userId", "crop", "imageUrl", "disease", "confidence", "advice", "createdAt"]
     }
   },
   "auth": {
@@ -109,6 +124,10 @@
     "/alerts/{alertId}": {
       "schema": { "$ref": "#/entities/IrrigationAlert" },
       "description": "Collection of all irrigation alerts."
+    },
+    "/cropHealthResults/{resultId}": {
+      "schema": { "$ref": "#/entities/CropHealthResult" },
+      "description": "Collection of all crop health analysis results."
     }
   }
 }

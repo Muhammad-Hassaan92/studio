@@ -1,0 +1,20 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    //
+    // Security Rules for SmartAgro Advisor Storage
+    //
+
+    // Allow users to upload their own crop health images
+    match /crop-health/{userId}/{allPaths=**} {
+      allow read: if request.auth.uid == userId;
+      allow write: if request.auth.uid == userId;
+    }
+
+    // By default, deny all other reads and writes
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

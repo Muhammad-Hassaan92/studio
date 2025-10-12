@@ -54,4 +54,15 @@ export type Advisory = {
   source: 'AI' | 'Advisor';
 };
 
+export type CropHealthResult = {
+  id: string;
+  userId: string;
+  crop: string;
+  imageUrl: string;
+  disease: string;
+  confidence: string;
+  advice: string;
+  createdAt: Timestamp | FieldValue;
+};
+
 export type WithId<T> = T & { id: string };

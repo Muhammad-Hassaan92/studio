@@ -3,7 +3,8 @@
 
 import { useMemo, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import Script from 'next/script';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@//firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -96,6 +97,11 @@ export default function FarmPage() {
   }
 
   return (
+    <>
+    <Script
+      src={`https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY&libraries=places`}
+      strategy="beforeInteractive"
+    />
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="font-headline text-3xl font-bold tracking-tight">My Farms</h1>
@@ -235,5 +241,6 @@ export default function FarmPage() {
         </CardContent>
       </Card>}
     </div>
+    </>
   );
 }

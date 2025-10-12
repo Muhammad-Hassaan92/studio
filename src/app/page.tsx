@@ -10,8 +10,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/logo';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth, initiateEmailSignIn } from '@/firebase';
-import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
+import { useAuth } from '@/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import { Loader2, Wheat } from 'lucide-react';
 import { motion } from 'framer-motion';
 
@@ -29,7 +29,7 @@ const createSession = async (idToken: string) => {
 
 export default function LoginPage() {
   const router = useRouter();
-  const auth = useAuth();
+  const getAuth = useAuth; // Get the hook function itself
   const { toast } = useToast();
   
   const [email, setEmail] = useState('');
@@ -38,6 +38,11 @@ export default function LoginPage() {
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
+    const auth = getAuth(); // Get the auth instance inside the handler
+    if (!auth) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Authentication service is not ready. Please try again.' });
+      return;
+    }
     setIsLoading(true);
 
     try {

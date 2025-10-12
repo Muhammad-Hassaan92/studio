@@ -1,22 +1,23 @@
+
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { useUser, useFirestore } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, serverTimestamp, collectionGroup, query, where } from 'firebase/firestore';
 import { Loader2, Upload, Leaf, ShieldCheck, Microscope } from 'lucide-react';
 import { diagnoseCropHealth, DiagnoseCropHealthOutput } from '@/ai/flows/diagnose-crop-health';
 import Image from 'next/image';
-
-const CROP_OPTIONS = ["Wheat", "Rice", "Maize", "Cotton", "Sugarcane"];
+import { Crop } from '@/lib/types';
+import { SkeletonLoader } from '@/components/SkeletonLoader';
 
 export default function CropHealthPage() {
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
 
@@ -25,6 +26,12 @@ export default function CropHealthPage() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<DiagnoseCropHealthOutput | null>(null);
+  
+  const cropsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collectionGroup(firestore, 'crops'), where('ownerId', '==', user.uid));
+  }, [firestore, user]);
+  const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -89,6 +96,8 @@ export default function CropHealthPage() {
       setIsLoading(false);
     }
   };
+  
+  const isDataLoading = isUserLoading || isLoadingCrops;
 
   return (
     <div className="flex flex-col gap-8">
@@ -105,16 +114,22 @@ export default function CropHealthPage() {
           <CardContent className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="crop-select">Select Crop Type</Label>
-              <Select value={selectedCrop} onValueChange={setSelectedCrop}>
-                <SelectTrigger id="crop-select">
-                  <SelectValue placeholder="Choose a crop..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {CROP_OPTIONS.map((crop) => (
-                    <SelectItem key={crop} value={crop}>{crop}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <SkeletonLoader isLoading={isDataLoading} className="h-10 w-full">
+                <Select value={selectedCrop} onValueChange={setSelectedCrop} disabled={isDataLoading}>
+                  <SelectTrigger id="crop-select">
+                    <SelectValue placeholder="Choose a crop..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {crops && crops.length > 0 ? (
+                      crops.map((crop) => (
+                        <SelectItem key={crop.id} value={crop.cropName}>{crop.cropName}</SelectItem>
+                      ))
+                    ) : (
+                      <SelectItem value="no-crops" disabled>No crops found. Add one on the 'My Farm' page.</SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
+              </SkeletonLoader>
             </div>
 
             <div className="space-y-2">
@@ -137,7 +152,7 @@ export default function CropHealthPage() {
               </div> 
             </div>
             
-            <Button onClick={handleAnalysis} disabled={isLoading || !selectedCrop || !imageFile} className="w-full font-bold">
+            <Button onClick={handleAnalysis} disabled={isLoading || isDataLoading || !selectedCrop || !imageFile} className="w-full font-bold">
               {isLoading ? (
                 <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Analyzing...</>
               ) : (

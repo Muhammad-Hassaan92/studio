@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -58,16 +59,20 @@ export function useCollection<T = any>(
   type StateDataType = ResultItemType[] | null;
 
   const [data, setData] = useState<StateDataType>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
 
   useEffect(() => {
+    // If the query is not ready, reset to a clean, non-loading state.
     if (!memoizedTargetRefOrQuery) {
       setData(null);
       setIsLoading(false);
       setError(null);
       return;
     }
+    
+    setIsLoading(true);
+    setError(null);
 
     // Guard against invalid/root paths silently and return a helpful error state
     const path: string =
@@ -76,13 +81,13 @@ export function useCollection<T = any>(
         : (memoizedTargetRefOrQuery as unknown as InternalQuery)._query.path.canonicalString();
 
     if (!path || path === '/') {
-      setError(new Error('Invalid collection path'));
+      const invalidPathError = new Error('Root collection queries are not allowed, or the path is invalid.');
+      console.error(invalidPathError.message, { query: memoizedTargetRefOrQuery });
+      setError(invalidPathError);
       setIsLoading(false);
+      setData(null);
       return;
     }
-
-    setIsLoading(true);
-    setError(null);
 
     // Directly use memoizedTargetRefOrQuery as it's assumed to be the final query
     const unsubscribe = onSnapshot(
@@ -117,6 +122,7 @@ export function useCollection<T = any>(
 
     return () => unsubscribe();
   }, [memoizedTargetRefOrQuery]); // Re-run if the target query/reference changes.
+  
   if (memoizedTargetRefOrQuery && !memoizedTargetRefOrQuery.__memo) {
     throw new Error(memoizedTargetRefOrQuery + ' was not properly memoized using useMemoFirebase');
   }

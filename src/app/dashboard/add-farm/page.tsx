@@ -59,6 +59,10 @@ export default function AddFarmPage() {
       toast({ variant: 'destructive', title: 'Error', description: 'Please select a location on the map.' });
       return;
     }
+    if (!firestore) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Database is not ready. Please try again in a moment.' });
+      return;
+    }
     setIsLoading(true);
 
     try {
@@ -127,7 +131,7 @@ export default function AddFarmPage() {
                 <Label htmlFor="irrigation-method">Irrigation Method</Label>
                 <Input id="irrigation-method" placeholder="e.g., Drip Irrigation" required value={irrigationMethod} onChange={(e) => setIrrigationMethod(e.target.value)} />
               </div>
-              <Button type="submit" className="w-full font-bold" disabled={isLoading}>
+              <Button type="submit" className="w-full font-bold" disabled={isLoading || !firestore}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Add Farm
               </Button>

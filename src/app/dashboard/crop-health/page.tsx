@@ -9,29 +9,43 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { addDoc, collection, serverTimestamp, collectionGroup, query, where } from 'firebase/firestore';
+import { addDoc, collection, serverTimestamp, query, where } from 'firebase/firestore';
 import { Loader2, Upload, Leaf, ShieldCheck, Microscope } from 'lucide-react';
 import { diagnoseCropHealth, DiagnoseCropHealthOutput } from '@/ai/flows/diagnose-crop-health';
 import Image from 'next/image';
-import { Crop } from '@/lib/types';
+import { Crop, Farm } from '@/lib/types';
 import { SkeletonLoader } from '@/components/SkeletonLoader';
+import { fileToBase64 } from '@/lib/utils';
 
 export default function CropHealthPage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
 
+  const [selectedFarm, setSelectedFarm] = useState<string>('');
   const [selectedCrop, setSelectedCrop] = useState<string>('');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<DiagnoseCropHealthOutput | null>(null);
-  
-  const cropsQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    return query(collectionGroup(firestore, 'crops'), where('ownerId', '==', user.uid));
+
+  const farmsQuery = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
   }, [firestore, user]);
+  const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
+
+  const cropsQuery = useMemoFirebase(() => {
+    if (!firestore || !selectedFarm) return null;
+    return query(collection(firestore, `farms/${selectedFarm}/crops`));
+  }, [firestore, selectedFarm]);  
   const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
+
+  const handleFarmChange = (farmId: string) => {
+    setSelectedFarm(farmId);
+    setSelectedCrop('');
+    setAnalysisResult(null);
+  };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -43,11 +57,11 @@ export default function CropHealthPage() {
   };
 
   const handleAnalysis = async () => {
-    if (!selectedCrop || !imageFile || !user) {
+    if (!selectedCrop || !imageFile || !user || !firestore) {
       toast({
         variant: 'destructive',
         title: 'Missing Information',
-        description: 'Please select a crop and upload an image.',
+        description: 'Please select a farm, a crop, and upload an image.',
       });
       return;
     }
@@ -56,7 +70,17 @@ export default function CropHealthPage() {
     setAnalysisResult(null);
 
     try {
-      // 1. Upload image to Firebase Storage
+      const imageData = await fileToBase64(imageFile);
+
+      const selectedCropName = crops?.find(c => c.id === selectedCrop)?.cropName || '';
+      const result = await diagnoseCropHealth({ 
+        cropType: selectedCropName, 
+        imageData,
+        mimeType: imageFile.type
+      });
+      setAnalysisResult(result);
+
+      // Upload image to storage AFTER analysis to get a URL for the report
       const storage = getStorage();
       const timestamp = Date.now();
       const storagePath = `crop-health/${user.uid}/${timestamp}-${imageFile.name}`;
@@ -64,16 +88,13 @@ export default function CropHealthPage() {
       const uploadResult = await uploadBytes(storageRef, imageFile);
       const imageUrl = await getDownloadURL(uploadResult.ref);
 
-      // 2. Call AI Flow for analysis
-      const result = await diagnoseCropHealth({ cropType: selectedCrop, imageUrl });
-      setAnalysisResult(result);
-
-      // 3. Save result to Firestore
       const resultsCollection = collection(firestore, 'cropHealthResults');
       await addDoc(resultsCollection, {
         userId: user.uid,
-        crop: selectedCrop,
-        imageUrl,
+        farmId: selectedFarm,
+        cropId: selectedCrop,
+        cropName: selectedCropName,
+        imageUrl, // Now this is the public URL
         disease: result.disease,
         confidence: result.confidence,
         advice: result.advice,
@@ -97,7 +118,7 @@ export default function CropHealthPage() {
     }
   };
   
-  const isDataLoading = isUserLoading || isLoadingCrops;
+  const isDataLoading = isUserLoading || isLoadingFarms;
 
   return (
     <div className="flex flex-col gap-8">
@@ -109,27 +130,51 @@ export default function CropHealthPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
         <Card>
           <CardHeader>
-            <CardTitle>1. Select Crop & Upload Image</CardTitle>
+            <CardTitle>1. Select Farm, Crop & Upload Image</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="crop-select">Select Crop Type</Label>
-              <SkeletonLoader isLoading={isDataLoading} className="h-10 w-full">
-                <Select value={selectedCrop} onValueChange={setSelectedCrop} disabled={isDataLoading}>
-                  <SelectTrigger id="crop-select">
-                    <SelectValue placeholder="Choose a crop..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {crops && crops.length > 0 ? (
-                      crops.map((crop) => (
-                        <SelectItem key={crop.id} value={crop.cropName}>{crop.cropName}</SelectItem>
-                      ))
-                    ) : (
-                      <SelectItem value="no-crops" disabled>No crops found. Add one on the 'My Farm' page.</SelectItem>
-                    )}
-                  </SelectContent>
-                </Select>
-              </SkeletonLoader>
+             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="farm-select">Select Farm</Label>
+                  <SkeletonLoader isLoading={isDataLoading} className="h-10 w-full">
+                    <Select value={selectedFarm} onValueChange={handleFarmChange} disabled={isDataLoading}>
+                      <SelectTrigger id="farm-select">
+                        <SelectValue placeholder="Choose a farm..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {farms && farms.length > 0 ? (
+                          farms.map((farm) => (
+                            <SelectItem key={farm.id} value={farm.id}>{farm.name}</SelectItem>
+                          ))
+                        ) : (
+                          <SelectItem value="no-farms" disabled>No farms found. Add one on the 'My Farm' page.</SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </SkeletonLoader>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="crop-select">Select Crop</Label>
+                   <SkeletonLoader isLoading={isLoadingCrops} className="h-10 w-full">
+                    <Select value={selectedCrop} onValueChange={setSelectedCrop} disabled={!selectedFarm || isLoadingCrops}>
+                      <SelectTrigger id="crop-select">
+                        <SelectValue placeholder="Choose a crop..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {crops && crops.length > 0 ? (
+                          crops.map((crop) => (
+                            <SelectItem key={crop.id} value={crop.id}>{crop.cropName}</SelectItem>
+                          ))
+                        ) : (
+                          <SelectItem value="no-crops" disabled>
+                            {selectedFarm ? 'No crops on this farm.' : 'Select a farm first.'}
+                          </SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </SkeletonLoader>
+                </div>
             </div>
 
             <div className="space-y-2">

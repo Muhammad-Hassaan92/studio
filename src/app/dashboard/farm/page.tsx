@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useMemo, useEffect } from 'react';
+import { useMemo, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
@@ -207,7 +207,7 @@ export default function FarmPage() {
             </Button>
         </CardHeader>
         <CardContent>
-          {isLoadingCrops ? <Skeleton className="h-40 w-full" /> :
+          {isLoadingCrops ? <Skeleton className="h-40 w-full" /> : 
           <Table>
             <TableHeader>
               <TableRow>

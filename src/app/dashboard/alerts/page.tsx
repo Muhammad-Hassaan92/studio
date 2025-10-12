@@ -37,12 +37,14 @@ const getSeverityStyles = (severity: 'Low' | 'Medium' | 'High') => {
 
 const AlertItem = ({ alert, farmName }: { alert: WithId<IrrigationAlert>, farmName: string }) => {
     const styles = getSeverityStyles(alert.severity);
+    // The cropType property may not exist on the sample alert. Provide a default.
+    const cropType = alert.cropType || 'General';
     return (
         <div className={`flex items-start gap-4 rounded-lg border bg-card p-4 shadow-sm transition-all hover:bg-secondary/50 ${styles.border}`}>
             <AlertTriangle className={`mt-1 h-6 w-6 shrink-0 ${styles.icon}`} />
             <div className="flex-1">
             <div className="flex items-center justify-between">
-                <p className="font-semibold">{alert.cropType} on {farmName}</p>
+                <p className="font-semibold">{cropType} on {farmName}</p>
                 <span className="text-xs text-muted-foreground">
                 {formatDistanceToNow(new Date(alert.timestamp.seconds * 1000), { addSuffix: true })}
                 </span>
@@ -58,18 +60,18 @@ export default function AlertsPage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
 
+  // Query for farms to display farm names, but we won't use it to filter alerts for now.
   const farmsQuery = useMemoFirebase(() => {
     if (isUserLoading || !user) return null;
     return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
   }, [firestore, user, isUserLoading]);
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
-  const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
-
+  // Modified query to fetch all alerts, ignoring farm ownership for now.
   const alertsQuery = useMemoFirebase(() => {
-    if (isUserLoading || !user || farmIds.length === 0) return null;
-    return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'));
-  }, [firestore, user, farmIds, isUserLoading]);
+    if (isUserLoading || !user) return null;
+    return query(collection(firestore, 'alerts'), orderBy('timestamp', 'desc'));
+  }, [firestore, user, isUserLoading]);
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
 
   const isLoading = isLoadingFarms || isLoadingAlerts || isUserLoading;
@@ -111,5 +113,3 @@ export default function AlertsPage() {
     </div>
   );
 }
-
-    

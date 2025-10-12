@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import './globals.css';
 import { Providers } from './providers';
 import { Toaster } from '@/components/ui/toaster';
@@ -28,6 +29,10 @@ export default function RootLayout({
           {children}
           <Toaster />
         </Providers>
+        <Script
+          src={`https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY&libraries=places`}
+          strategy="beforeInteractive"
+        />
       </body>
     </html>
   );

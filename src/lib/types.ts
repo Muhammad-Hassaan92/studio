@@ -13,7 +13,7 @@ export type Farm = {
   id: string; // Document ID
   ownerId: string;
   name: string;
-  location: {
+  location?: {
     coordinates: GeoPoint;
     address: string;
   };

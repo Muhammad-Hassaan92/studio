@@ -1,55 +1,63 @@
 'use server';
-/**
- * @fileOverview This file defines a Genkit flow for diagnosing crop health from an image.
- *
- * - diagnoseCropHealth - A function that takes an image and crop type, and returns a health analysis.
- * - DiagnoseCropHealthInput - The input type for the diagnoseCropHealth function.
- * - DiagnoseCropHealthOutput - The return type for the diagnoseCropHealth function.
- */
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from '@google/generative-ai';
+import { z } from 'zod';
 
-const DiagnoseCropHealthInputSchema = z.object({
-  cropType: z.string().describe('The type of crop being analyzed (e.g., Wheat, Rice, Cotton).'),
-  imageUrl: z.string().url().describe("A public URL of the crop image to be analyzed."),
-});
-export type DiagnoseCropHealthInput = z.infer<typeof DiagnoseCropHealthInputSchema>;
-
+// Schema for the output, ensuring the AI provides the data in the correct format.
 const DiagnoseCropHealthOutputSchema = z.object({
-  disease: z.string().describe('The common name of the detected disease. If the plant is healthy, this should be "Healthy".'),
-  confidence: z.string().describe('The confidence level of the diagnosis, as a percentage (e.g., "95%").'),
-  advice: z.string().describe('A short, actionable paragraph with treatment suggestions or confirmation of health.'),
+  disease: z.string(),
+  confidence: z.string(),
+  advice: z.string(),
 });
-export type DiagnoseCropHealthOutput = z.infer<typeof DiagnoseCropHealthOutputSchema>;
 
-export async function diagnoseCropHealth(input: DiagnoseCropHealthInput): Promise<DiagnoseCropHealthOutput> {
-  return diagnoseCropHealthFlow(input);
+// Main function to run the crop health diagnosis.
+export async function diagnoseCropHealth(input: {
+  cropType: string;
+  imageData: string; // Base64 encoded image data
+  mimeType: string;
+}) {
+  // 1. Initialize the Google Generative AI client
+  const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
+  const model = genAI.getGenerativeModel({ model: 'gemini-pro-vision' });
+
+  // 2. Define safety settings for the AI model
+  const safetySettings = [
+    { category: HarmCategory.HARM_CATEGORY_HARASSMENT, threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE },
+    { category: HarmCategory.HARM_CATEGORY_HATE_SPEECH, threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE },
+    { category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT, threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE },
+    { category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT, threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE },
+  ];
+
+  // 3. Construct the prompt for the AI
+  const prompt = `
+You are a virtual agricultural advisor specializing in crop health.
+Crop Type: ${input.cropType}
+Analyze the uploaded image and respond ONLY with a JSON object containing:
+"disease", "confidence", and "advice".
+`;
+
+  const imagePart = {
+    inlineData: {
+      data: input.imageData,
+      mimeType: input.mimeType,
+    },
+  };
+
+  // 4. Call the AI model and get the response
+  const result = await model.generateContentStream({
+    contents: [{ role: 'user', parts: [imagePart, { text: prompt }] }],
+    safetySettings,
+    generationConfig: {
+      temperature: 0, // Use 0 for deterministic JSON output
+      responseMimeType: 'application/json',
+    },
+  });
+
+  // 5. Process the streaming response to get the final JSON
+  const response = await result.response;
+  const jsonText = response.text().replace(/\`\`\`json\n?|\`\`\`/g, ''); // Clean up markdown
+  const parsedJson = JSON.parse(jsonText);
+
+  // 6. Validate the output against our schema and return
+  return DiagnoseCropHealthOutputSchema.parse(parsedJson);
 }
-
-const prompt = ai.definePrompt({
-  name: 'diagnoseCropHealthPrompt',
-  input: {schema: DiagnoseCropHealthInputSchema},
-  output: {schema: DiagnoseCropHealthOutputSchema},
-  prompt: `You are an expert agricultural botanist specializing in plant disease detection for common crops in Pakistan.
-  
-Analyze the provided image of a {{cropType}} plant. Identify any visible diseases.
-
-If a disease is detected, provide its common name, your confidence level in the diagnosis, and a brief, practical recommendation for treatment suitable for a local farmer.
-
-If the plant appears healthy, state "Healthy", provide a confidence of "99%", and give a brief confirmation message.
-
-Image to analyze: {{media url=imageUrl}}`,
-});
-
-const diagnoseCropHealthFlow = ai.defineFlow(
-  {
-    name: 'diagnoseCropHealthFlow',
-    inputSchema: DiagnoseCropHealthInputSchema,
-    outputSchema: DiagnoseCropHealthOutputSchema,
-  },
-  async input => {
-    const {output} = await prompt(input);
-    return output!;
-  }
-);

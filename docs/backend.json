@@ -76,6 +76,19 @@
             "modelUsed": { "type": "string", "description": "The AI model that generated the advisory." }
         },
         "required": ["farmId", "generatedAt", "content"]
+      },
+      "pestAlerts": {
+        "title": "Pest Alert",
+        "type": "object",
+        "description": "Represents a pest alert for a specific location.",
+        "properties": {
+          "pestName": { "type": "string", "description": "The name of the pest." },
+          "riskLevel": { "type": "string", "enum": ["Low", "Medium", "High"], "description": "The risk level of the pest alert." },
+          "location": { "type": "string", "description": "The location of the pest alert." },
+          "advice": { "type": "string", "description": "Advice on how to handle the pest." },
+          "reportedAt": { "type": "string", "format": "date-time", "description": "Timestamp of when the alert was reported." }
+        },
+        "required": ["pestName", "riskLevel", "location", "reportedAt"]
       }
     }
   }

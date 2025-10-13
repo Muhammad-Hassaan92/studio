@@ -7,7 +7,7 @@ import { useUser, useFirestore } from '@/firebase/provider';
 import { User } from 'firebase/auth';
 import { collection, query, where, collectionGroup, orderBy, limit } from 'firebase/firestore';
 import Link from "next/link";
-import { ArrowUpRight, Droplets, Leaf, MessageSquare, AlertTriangle, BarChart as BarChartIcon, PlusCircle, Tractor, Thermometer, Umbrella } from "lucide-react";
+import { ArrowUpRight, Droplets, Leaf, MessageSquare, AlertTriangle, BarChart as BarChartIcon, PlusCircle, Tractor, Thermometer, Umbrella, Bug } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -207,7 +207,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
         </CardContent>
       </Card>
 
-      <StaggeredList className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <StaggeredList className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Estimated Yield</CardTitle>
@@ -254,6 +254,16 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
               <div className="text-2xl font-bold">+{advisories?.filter(a => a.source === "AI").length || 0}</div>
             </SkeletonLoader>
             <p className="text-xs text-muted-foreground">generated in the last week</p>
+          </CardContent>
+        </Card>
+        <Card className="border-destructive/50 text-destructive">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Pest Alert</CardTitle>
+            <Bug className="h-4 w-4 text-destructive" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">High Risk</div>
+            <p className="text-xs text-destructive/80">Aphid activity reported nearby</p>
           </CardContent>
         </Card>
       </StaggeredList>

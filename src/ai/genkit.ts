@@ -1,3 +1,4 @@
+'use server';
 import { genkit, type GenkitOpenAIPlugin } from 'genkit';
 import { googleAI } from '@genkit-ai/google-genai';
 

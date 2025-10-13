@@ -1,16 +1,17 @@
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
-import { useUser, useFirestore } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { User } from 'firebase/auth';
 import Link from "next/link";
-import { PlusCircle, Tractor, Thermometer, Umbrella, Bug, AlertTriangle, MessageSquare, LineChart, Leaf } from "lucide-react";
+import { PlusCircle, Tractor, Thermometer, Umbrella, Bug } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { UserProfile, Farm } from '@/lib/types';
 import { getWeatherForCity } from '@/app/actions/get-weather';
 import { summarizeWeatherRisk } from '@/ai/flows/summarize-weather-risk';
 import { Button } from '@/components/ui/button';
+import { collection, query, where } from 'firebase/firestore';
 
 interface FarmerDashboardProps {
   user: User;
@@ -31,18 +32,24 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
       const weatherData = await getWeatherForCity(farmCity);
       if (weatherData) {
         setWeather(weatherData);
-        const riskData = await summarizeWeatherRisk({ 
-          weatherSummary: weatherData.weatherSummary, 
-          primaryCrop 
-        });
-        setAiRisk(riskData);
+        try {
+          const riskData = await summarizeWeatherRisk({ 
+            weatherSummary: weatherData.weatherSummary, 
+            primaryCrop 
+          });
+          setAiRisk(riskData);
+        } catch (e) {
+            console.error("AI Risk summary failed", e)
+        }
       }
       setIsLoading(false);
     }
-    fetchData();
+    if(farmCity){
+        fetchData();
+    }
   }, [farmCity, primaryCrop]);
   
-  if (!userProfile) { // Should not happen if page logic is correct, but a good safeguard
+  if (!userProfile) { 
     return (
        <div className="flex flex-col items-center justify-center gap-6 rounded-lg border-2 border-dashed p-12 text-center" style={{ minHeight: 'calc(100vh - 200px)'}}>
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
@@ -66,7 +73,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Card className="h-full md:h-[30vh] max-h-[220px] md:max-h-[200px] overflow-hidden">
+       <Card className="h-full md:h-[30vh] max-h-[220px] md:max-h-[200px] overflow-hidden">
         <SkeletonLoader isLoading={isLoading} className="h-full w-full">
             <CardHeader>
                 <CardTitle className="font-headline text-3xl font-bold tracking-tight">Welcome, {user?.displayName?.split(' ')[0] || 'Farmer'}!</CardTitle>

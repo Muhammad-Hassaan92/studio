@@ -32,7 +32,7 @@ const prompt = ai.definePrompt({
   name: 'summarizeWeatherRiskPrompt',
   input: {schema: SummarizeWeatherRiskInputSchema},
   output: {schema: SummarizeWeatherRiskOutputSchema},
-  model: googleAI.model('gemini-1.5-flash-latest'),
+  model: googleAI.model('gemini-1.5-flash'),
   prompt: `You are an expert agricultural meteorologist. Based on the following weather summary for a farm growing {{primaryCrop}}, assess the risk level and provide concise, actionable advice.
 
 Weather Data:

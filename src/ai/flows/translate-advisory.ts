@@ -9,6 +9,7 @@
  */
 
 import {ai} from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/google-genai';
 import {z} from 'genkit';
 
 const TranslateAdvisoryInputSchema = z.object({
@@ -34,6 +35,7 @@ const prompt = ai.definePrompt({
   name: 'translateAdvisoryPrompt',
   input: {schema: TranslateAdvisoryInputSchema},
   output: {schema: TranslateAdvisoryOutputSchema},
+  model: googleAI.model('gemini-1.5-flash'),
   prompt: `Translate the following advisory message to {{preferredLanguage}}:
 
   {{advisoryMessage}}`,

@@ -67,6 +67,7 @@ interface FarmerDashboardProps {
 }
 
 export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
+  const { isUserLoading } = useUser();
   const firestore = useFirestore();
 
   const [weather, setWeather] = useState<{temp: number; feels_like: number; rain_chance: number} | null>(null);
@@ -123,7 +124,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   }, [firestore, user?.uid, farmIds, isLoadingFarms]);
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
 
-  const isLoading = isLoadingFarms;
+  const isLoading = isLoadingFarms || isUserLoading || isLoadingCrops || isLoadingAlerts || isLoadingAdvisories;
 
   if (isLoading) {
       return (

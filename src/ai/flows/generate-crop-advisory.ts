@@ -33,7 +33,7 @@ const prompt = ai.definePrompt({
   name: 'generateCropAdvisoryPrompt',
   input: {schema: GenerateCropAdvisoryInputSchema},
   output: {schema: GenerateCropAdvisoryOutputSchema},
-  model: googleAI.model('gemini-pro'),
+  model: googleAI.model('gemini-1.5-flash-latest'),
   prompt: `You are an AI-powered agricultural advisor. Analyze the following crop data and provide a specific, actionable recommendation to the farmer for improving crop yields for {{{cropType}}} at {{{farmLocation}}}.
 
 Yield Data: {{{yieldData}}}

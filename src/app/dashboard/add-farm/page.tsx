@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -12,7 +11,7 @@ import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
 import { collection, serverTimestamp, GeoPoint } from 'firebase/firestore';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
-import { GoogleMap, Marker } from '@react-google-maps/api';
+import { GoogleMap, Marker, useJsApiLoader } from '@react-google-maps/api';
 
 const mapContainerStyle = {
   width: '100%',
@@ -25,9 +24,11 @@ const center = {
   lng: 69.3451,
 };
 
+const libraries: "places"[] = ['places'];
+
 export default function AddFarmPage() {
   const router = useRouter();
-  const getFirestore = useFirestore; // Get the hook function itself
+  const getFirestore = useFirestore;
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
   
@@ -38,7 +39,10 @@ export default function AddFarmPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [markerPosition, setMarkerPosition] = useState<google.maps.LatLngLiteral | null>(null);
 
-  const isMapLoaded = typeof window !== 'undefined' && !!window.google;
+  const { isLoaded: isMapLoaded } = useJsApiLoader({
+    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "",
+    libraries,
+  });
 
   const onMapClick = (e: google.maps.MapMouseEvent) => {
     if (e.latLng) {
@@ -51,7 +55,7 @@ export default function AddFarmPage() {
 
   const handleAddFarm = async (e: React.FormEvent) => {
     e.preventDefault();
-    const firestore = getFirestore(); // Get the firestore instance inside the handler
+    const firestore = getFirestore();
 
     if (!user) {
       toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in to add a farm.' });
@@ -82,7 +86,7 @@ export default function AddFarmPage() {
         createdAt: serverTimestamp(),
       };
       
-      await addDocumentNonBlocking(farmsCollection, farmData);
+      addDocumentNonBlocking(farmsCollection, farmData);
 
       toast({ title: 'Farm Added!', description: `${farmName} has been successfully added.` });
       router.push('/dashboard/farm');
@@ -154,7 +158,7 @@ export default function AddFarmPage() {
               <p className="text-xs text-muted-foreground">Click on the map to pin your farm's location.</p>
             </div>
 
-            <Button type="submit" className="w-full font-bold" disabled={isLoading || isUserLoading}>
+            <Button type="submit" className="w-full font-bold" disabled={isLoading || isUserLoading || !isMapLoaded}>
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Add Farm
             </Button>

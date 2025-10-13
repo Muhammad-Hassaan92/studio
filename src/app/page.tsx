@@ -71,7 +71,7 @@ export default function LoginPage() {
   const isLoading = isUserLoading || isSigningIn;
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col items-center justify-center bg-gradient-to-br from-[#0c1417] via-[#0c1e1a] to-[#0c1417]">
+    <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#0c1417] via-[#0c1e1a] to-[#0c1417]">
       <div className="absolute inset-0 z-0 opacity-10">
         <Wheat className="absolute -left-16 top-1/4 h-64 w-64 text-primary/10" />
         <Wheat className="absolute -right-24 bottom-1/4 h-96 w-96 text-primary/10" />

@@ -10,7 +10,7 @@ interface WeatherData {
 }
 
 export async function getWeatherForCity(city: string): Promise<WeatherData | null> {
-  const apiKey = process.env.NEXT_PUBLIC_WEATHER_API_KEY;
+  const apiKey = process.env.WEATHER_API_KEY;
   if (!apiKey) {
     console.error("WEATHER_API_KEY is not set.");
     return null;

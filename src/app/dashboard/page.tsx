@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { summarizeWeatherRisk } from "@/ai/flows/summarize-weather-risk";
-import { AlertCircle, CloudRain, Sun, Droplets, Wind, Thermometer, ArrowRight, Leaf, ListChecks, CalendarDays, MessageCircle, ShoppingCart, LandPlot, Activity, ChevronDown, PlusCircle, Tractor } from "lucide-react";
+import { AlertCircle, CloudRain, Sun, Droplets, Wind, Thermometer, ArrowRight, Leaf, ListChecks, CalendarDays, MessageCircle, ShoppingCart, LandPlot, Activity, ChevronDown, PlusCircle, Tractor, ScanSearch } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";

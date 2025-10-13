@@ -2,13 +2,12 @@
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
-import { useMemoFirebase } from '@/firebase/hooks/use-memo-firebase';
-import { useUser, useFirestore } from '@/firebase/provider';
+import { useMemoFirebase, useUser, useFirestore, useCollection } from '@/firebase';
 import { User } from 'firebase/auth';
 import { collection, query, where, collectionGroup } from 'firebase/firestore';
 import Link from "next/link";
 import { PlusCircle, Tractor, Thermometer, Umbrella, Bug } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { UserProfile, Farm, WithId } from '@/lib/types';
 import { getWeatherForCity } from '@/app/actions/get-weather';
@@ -53,7 +52,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   if (isLoading) {
       return (
           <div className="flex flex-col gap-8">
-            <Card className="h-[20vh] overflow-hidden">
+            <Card className="h-[30vh] overflow-hidden">
                 <CardHeader>
                     <SkeletonLoader isLoading className="h-8 w-1/2" />
                     <SkeletonLoader isLoading className="h-4 w-3/4" />
@@ -70,7 +69,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
 
   if (!farms || farms.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-6 rounded-lg border-2 border-dashed p-12 text-center">
+      <div className="flex flex-col items-center justify-center gap-6 rounded-lg border-2 border-dashed p-12 text-center" style={{ minHeight: 'calc(100vh - 200px)'}}>
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
           <Tractor className="h-8 w-8 text-primary" />
         </div>
@@ -94,8 +93,8 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
     <div className="flex flex-col gap-8">
       <Card className="max-h-[30vh] overflow-hidden">
         <CardHeader>
-             <h1 className="font-headline text-3xl font-bold tracking-tight">Welcome, {user?.displayName?.split(' ')[0] || 'Farmer'}!</h1>
-            <p className="text-muted-foreground">Here’s your farm's summary for today in {farmCity}.</p>
+             <CardTitle className="font-headline text-3xl font-bold tracking-tight">Welcome, {user?.displayName?.split(' ')[0] || 'Farmer'}!</CardTitle>
+            <CardDescription className="text-muted-foreground">Here’s your farm's summary for today in {farmCity}.</CardDescription>
         </CardHeader>
         <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="flex items-center gap-4 p-4 rounded-lg bg-muted/50">
@@ -112,11 +111,11 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
                   <p className="text-2xl font-bold">{weather ? `${weather.rain_chance}%` : '--'}</p>
               </div>
           </div>
-          <div className="flex items-center gap-4 p-4 rounded-lg bg-green-600/10 text-green-700 border border-green-600/20">
+           <div className="flex items-center gap-4 p-4 rounded-lg bg-destructive/10 text-destructive border border-destructive/20">
               <Bug className="h-8 w-8 shrink-0" />
               <div>
                   <p className="text-sm font-medium">Pest Alert</p>
-                  <p className="text-lg font-bold">No Pests</p>
+                  <p className="text-lg font-bold">High Risk</p>
               </div>
           </div>
         </CardContent>
@@ -124,4 +123,3 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
     </div>
   );
 }
-

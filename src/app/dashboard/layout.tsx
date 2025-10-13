@@ -2,7 +2,6 @@ import { SidebarProvider, Sidebar, SidebarInset, SidebarHeader, SidebarContent, 
 import { MainNav } from '@/components/main-nav';
 import { UserNav } from '@/components/user-nav';
 import { Logo } from '@/components/logo';
-import Script from 'next/script';
 import AnimatedLayout from '@/components/AnimatedLayout';
 import { headers } from 'next/headers';
 
@@ -11,10 +10,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <>
-      <Script
-        src={`https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}&libraries=places`}
-        strategy="beforeInteractive"
-      />
       <SidebarProvider>
         <Sidebar>
           <SidebarHeader>

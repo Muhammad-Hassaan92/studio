@@ -60,18 +60,18 @@ export default function AlertsPage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
 
-  // Query for farms to display farm names, but we won't use it to filter alerts for now.
   const farmsQuery = useMemoFirebase(() => {
     if (isUserLoading || !user) return null;
     return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
   }, [firestore, user, isUserLoading]);
   const { data: farms, isLoading: isLoadingFarms } = useCollection<Farm>(farmsQuery);
 
-  // Modified query to fetch all alerts, ignoring farm ownership for now.
+  const farmIds = useMemo(() => farms?.map(f => f.id) || [], [farms]);
+
   const alertsQuery = useMemoFirebase(() => {
-    if (isUserLoading || !user) return null;
-    return query(collection(firestore, 'alerts'), orderBy('timestamp', 'desc'));
-  }, [firestore, user, isUserLoading]);
+    if (isUserLoading || !user || isLoadingFarms || farmIds.length === 0) return null;
+    return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'));
+  }, [firestore, user, farmIds, isUserLoading, isLoadingFarms]);
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
 
   const isLoading = isLoadingFarms || isLoadingAlerts || isUserLoading;

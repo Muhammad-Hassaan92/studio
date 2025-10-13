@@ -4,12 +4,7 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { googleAI } from '@genkit-ai/google-genai';
-
-export const ChatMessageSchema = z.object({
-  role: z.enum(['user', 'model']),
-  content: z.string(),
-});
-export type ChatMessage = z.infer<typeof ChatMessageSchema>;
+import { ChatMessageSchema, type ChatMessage } from '@/lib/chat-types';
 
 const ChatAdvisoryInputSchema = z.object({
   history: z.array(ChatMessageSchema),

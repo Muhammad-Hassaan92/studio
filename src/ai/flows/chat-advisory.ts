@@ -27,7 +27,7 @@ const chatAdvisoryFlow = ai.defineFlow(
   {
     name: 'chatAdvisoryFlow',
     inputSchema: ChatAdvisoryInputSchema,
-    outputSchema: z.string().stream(),
+    outputSchema: z.string(),
   },
   async (input) => {
     const { stream } = await ai.generate({
@@ -45,7 +45,6 @@ const chatAdvisoryFlow = ai.defineFlow(
       stream: true,
     });
 
-    // We can directly return the media stream from the AI.
     return stream.pipeThrough(
       new TransformStream<any, string>({
         transform(chunk, controller) {

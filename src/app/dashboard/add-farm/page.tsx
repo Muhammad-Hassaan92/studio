@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -16,6 +17,7 @@ export default function AddFarmPage() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
+  const firestore = useFirestore();
   
   const [farmName, setFarmName] = useState('');
   const [soilType, setSoilType] = useState('');
@@ -26,9 +28,6 @@ export default function AddFarmPage() {
 
   const handleAddFarm = async (e: React.FormEvent) => {
     e.preventDefault();
-    const getFirestore = useFirestore;
-    const firestore = getFirestore();
-
     if (!user) {
       toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in to add a farm.' });
       return;

@@ -7,5 +7,5 @@ import { googleAI } from '@genkit-ai/google-genai';
  * It is pre-configured with the Google AI plugin.
  */
 export const ai = genkit({
-  plugins: [googleAI()],
+  plugins: [googleAI({ apiVersion: "v1" })],
 });

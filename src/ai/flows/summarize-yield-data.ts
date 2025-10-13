@@ -35,7 +35,7 @@ const prompt = ai.definePrompt({
   name: 'summarizeYieldDataPrompt',
   input: {schema: SummarizeYieldDataInputSchema},
   output: {schema: SummarizeYieldDataOutputSchema},
-  model: googleAI.model('gemini-1.5-flash-latest'),
+  model: googleAI.model('gemini-pro'),
   prompt: `You are an expert agricultural advisor. Summarize the yield data for the farm, highlighting key trends and potential issues. Provide recommendations for improving yield based on the analysis.
 
 Farm Name: {{{farmName}}}

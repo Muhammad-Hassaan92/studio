@@ -1,5 +1,5 @@
 
-import { FieldValue, Timestamp, GeoPoint } from 'firebase/firestore';
+import { FieldValue, Timestamp } from 'firebase/firestore';
 
 export type UserProfile = {
   uid: string;
@@ -16,10 +16,7 @@ export type Farm = {
   id: string; // Document ID
   ownerId: string;
   name: string;
-  location?: {
-    coordinates: GeoPoint;
-    address: string;
-  };
+  city: string;
   area: number;
   soilType: string;
   irrigationMethod: string;

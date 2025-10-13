@@ -25,26 +25,13 @@
         "properties": {
           "ownerId": { "type": "string", "description": "The UID of the user who owns the farm." },
           "name": { "type": "string", "description": "The name of the farm." },
-          "location": {
-            "type": "object",
-            "properties": {
-              "coordinates": {
-                "type": "object",
-                "description": "Firestore GeoPoint of the farm's location.",
-                "properties": {
-                  "latitude": { "type": "number" },
-                  "longitude": { "type": "number" }
-                }
-              },
-              "address": { "type": "string", "description": "Readable address of the farm." }
-            }
-          },
+          "city": { "type": "string", "description": "The city where the farm is located." },
           "area": { "type": "number", "description": "The total area of the farm in acres." },
           "soilType": { "type": "string", "description": "Primary soil type of the farm." },
           "irrigationMethod": { "type": "string", "description": "Primary irrigation method used." },
           "createdAt": { "type": "string", "format": "date-time" }
         },
-        "required": ["ownerId", "name"]
+        "required": ["ownerId", "name", "city"]
       },
       "Crop": {
           "title": "Crop",

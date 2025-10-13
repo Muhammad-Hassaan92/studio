@@ -31,11 +31,10 @@ export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const getAuth = useAuth;
-
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [isSigningIn, setIsSigningIn] = useState(false);
   const { isUserLoading } = useUser();
+
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [isSigningIn, setIsSigningIn] = useState(false);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,6 +49,11 @@ export default function LoginPage() {
     }
     setIsSigningIn(true);
     try {
+      // Sanitize phone number to construct the dummy email/password
+      const sanitizedPhoneNumber = phoneNumber.replace(/\D/g, '');
+      const email = `${sanitizedPhoneNumber}@example.com`;
+      const password = `password${sanitizedPhoneNumber}`;
+
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const idToken = await userCredential.user.getIdToken();
       await createSession(idToken);
@@ -61,7 +65,7 @@ export default function LoginPage() {
       toast({
         variant: 'destructive',
         title: 'Sign In Failed',
-        description: error.message || 'Please check your credentials and try again.',
+        description: 'Phone number not recognized or an error occurred.',
       });
     } finally {
       setIsSigningIn(false);
@@ -87,31 +91,19 @@ export default function LoginPage() {
               <Logo />
             </div>
             <CardTitle className="font-headline text-3xl">Welcome Back</CardTitle>
-            <CardDescription>Sign in to manage your farm and get AI insights.</CardDescription>
+            <CardDescription>Sign in with your phone number to continue.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSignIn} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="phone">Phone Number</Label>
                 <Input 
-                  id="email" 
-                  type="email" 
-                  placeholder="farmer@example.com" 
+                  id="phone" 
+                  type="tel" 
+                  placeholder="+92 300 1234567" 
                   required 
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={isLoading}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <Input 
-                  id="password" 
-                  type="password"
-                  placeholder="••••••••"
-                  required 
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
                   disabled={isLoading}
                 />
               </div>

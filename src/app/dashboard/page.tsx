@@ -1,4 +1,3 @@
-
 "use client"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,7 +23,7 @@ type WeatherData = {
 };
 
 type RiskData = {
-    riskLevel: string;
+    riskLevel: "Low" | "Medium" | "High";
     advice: string;
 }
 

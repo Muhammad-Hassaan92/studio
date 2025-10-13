@@ -1,8 +1,7 @@
-
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
-import { useMemoFirebase, useUser, useFirestore, useCollection } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { User } from 'firebase/auth';
 import { collection, query, where } from 'firebase/firestore';
 import Link from "next/link";
@@ -11,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { UserProfile, Farm } from '@/lib/types';
 import { getWeatherForCity } from '@/app/actions/get-weather';
+import { Button } from '@/components/ui/button';
 
 interface FarmerDashboardProps {
   user: User;
@@ -27,14 +27,12 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   const farmCity = userProfile?.city || "Lahore";
 
   useEffect(() => {
-    setIsWeatherLoading(true);
-    getWeatherForCity(farmCity)
-      .then(data => {
-        setWeather(data);
-      })
-      .finally(() => {
-        setIsWeatherLoading(false);
-      });
+    if (farmCity) {
+      setIsWeatherLoading(true);
+      getWeatherForCity(farmCity)
+        .then(setWeather)
+        .finally(() => setIsWeatherLoading(false));
+    }
   }, [farmCity]);
   
   const farmsQuery = useMemoFirebase(() => {
@@ -69,7 +67,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
 
   return (
     <div className="flex flex-col gap-8">
-      <Card className="h-[30vh] max-h-[200px] overflow-hidden">
+       <Card className="h-full md:h-[30vh] max-h-[220px] md:max-h-[200px] overflow-hidden">
         <SkeletonLoader isLoading={isLoading} className="h-full w-full">
             <CardHeader>
                 <CardTitle className="font-headline text-3xl font-bold tracking-tight">Welcome, {user?.displayName?.split(' ')[0] || 'Farmer'}!</CardTitle>
@@ -100,6 +98,26 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             </CardContent>
         </SkeletonLoader>
       </Card>
+
+      {(!farms || farms.length === 0) && !isLoading && (
+         <div className="flex flex-col items-center justify-center gap-6 rounded-lg border-2 border-dashed p-12 text-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+            <Tractor className="h-8 w-8 text-primary" />
+            </div>
+            <div className="space-y-2">
+            <h2 className="font-headline text-2xl font-bold">Your Dashboard is Ready</h2>
+            <p className="text-muted-foreground">
+                Start by adding your first farm to unlock all features.
+            </p>
+            </div>
+            <Button asChild size="lg">
+            <Link href="/dashboard/add-farm">
+                <PlusCircle className="mr-2 h-5 w-5" />
+                Add Farm
+            </Link>
+            </Button>
+        </div>
+      )}
     </div>
   );
 }

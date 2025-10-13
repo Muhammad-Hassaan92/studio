@@ -12,7 +12,7 @@
       "collectionGroup": "crops",
       "queryScope": "COLLECTION_GROUP",
       "fields": [
-        { "fieldPath": "ownerId", "order": "ASC1" }
+        { "fieldPath": "ownerId", "order": "ASCENDING" }
       ]
     },
      {

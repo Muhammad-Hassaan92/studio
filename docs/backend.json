@@ -9,14 +9,14 @@
         "description": "Represents a user of the application.",
         "properties": {
           "uid": { "type": "string", "description": "The user's unique ID." },
-          "email": { "type": "string", "description": "The user's email address." },
+          "phoneNumber": { "type": "string", "description": "The user's phone number." },
           "displayName": { "type": "string", "description": "The user's display name." },
           "photoURL": { "type": "string", "description": "URL of the user's profile picture." },
           "age": { "type": "number", "description": "The user's age." },
           "city": { "type": "string", "description": "The user's city." },
           "role": { "type": "string", "description": "The user's role, always 'farmer'." }
         },
-        "required": ["uid", "email", "role"]
+        "required": ["uid", "phoneNumber", "role"]
       },
       "farms": {
         "title": "Farm",

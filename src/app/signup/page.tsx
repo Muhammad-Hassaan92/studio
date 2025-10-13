@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -11,7 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { doc, serverTimestamp } from 'firebase/firestore';
-import { Loader2, Wheat } from 'lucide-react';
+import { Loader2, Wheat, KeyRound } from 'lucide-react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 
@@ -27,29 +28,59 @@ const createSession = async (idToken: string) => {
   }
 };
 
+const DEMO_VERIFICATION_CODE = '123456';
+
 export default function SignupPage() {
   const router = useRouter();
   const auth = useAuth();
   const firestore = useFirestore();
   const { toast } = useToast();
   
+  const [step, setStep] = useState<'info' | 'verify'>('info');
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [age, setAge] = useState('');
   const [city, setCity] = useState('');
+  const [verificationCode, setVerificationCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSignUp = async (e: React.FormEvent) => {
+  const handleInfoSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!firestore) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Database not ready. Please try again.' });
+    setIsLoading(true);
+    // Simulate sending a code
+    setTimeout(() => {
+      toast({
+        title: 'Verification Code Sent',
+        description: `For demo purposes, your code is ${DEMO_VERIFICATION_CODE}`,
+      });
+      setStep('verify');
+      setIsLoading(false);
+    }, 1000);
+  };
+  
+  const handleVerificationSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (verificationCode !== DEMO_VERIFICATION_CODE) {
+      toast({
+        variant: 'destructive',
+        title: 'Invalid Code',
+        description: 'The verification code is incorrect. Please try again.',
+      });
+      return;
+    }
+
+    if (!firestore || !auth) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Services not ready. Please try again.' });
       return;
     }
     setIsLoading(true);
 
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      // Create a dummy email for Firebase Auth, as phone auth requires real setup
+      const dummyEmail = `${phoneNumber}@example.com`;
+      const dummyPassword = `password${phoneNumber}`;
+
+      const userCredential = await createUserWithEmailAndPassword(auth, dummyEmail, dummyPassword);
       const user = userCredential.user;
 
       await updateProfile(user, { displayName: name });
@@ -58,10 +89,10 @@ export default function SignupPage() {
       const userData = {
         uid: user.uid,
         name,
-        email,
+        phoneNumber,
         age: parseInt(age, 10),
         city,
-        role: 'farmer', // Always assign farmer role
+        role: 'farmer',
         createdAt: serverTimestamp(),
         preferredLanguage: 'en',
       };
@@ -71,7 +102,7 @@ export default function SignupPage() {
       const idToken = await user.getIdToken();
       await createSession(idToken);
 
-      toast({ title: 'Account Created!', description: "You have been successfully signed up." });
+      toast({ title: 'Account Verified!', description: "Welcome to SmartAgro Advisor." });
       router.push('/dashboard');
 
     } catch (error: any) {
@@ -98,84 +129,76 @@ export default function SignupPage() {
         transition={{ duration: 0.5 }}
       >
         <Card className="w-full max-w-md shadow-2xl bg-card/80 backdrop-blur-sm border-white/10">
-          <CardHeader className="text-center">
-            <div className="mx-auto mb-4">
-              <Logo />
-            </div>
-            <CardTitle className="font-headline text-3xl">Create an Account</CardTitle>
-            <CardDescription>Join SmartAgro Advisor to manage your farm efficiently.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSignUp} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name">Full Name</Label>
-                  <Input 
-                    id="name" 
-                    type="text" 
-                    placeholder="Ahmad Khan" 
-                    required 
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
+          {step === 'info' ? (
+            <>
+              <CardHeader className="text-center">
+                <div className="mx-auto mb-4">
+                  <Logo />
                 </div>
-                 <div className="space-y-2">
-                  <Label htmlFor="age">Age</Label>
-                  <Input 
-                    id="age" 
-                    type="number" 
-                    placeholder="e.g., 35" 
-                    required 
-                    value={age}
-                    onChange={(e) => setAge(e.target.value)}
-                  />
+                <CardTitle className="font-headline text-3xl">Create an Account</CardTitle>
+                <CardDescription>Join SmartAgro Advisor to manage your farm efficiently.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleInfoSubmit} className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="name">Full Name</Label>
+                      <Input id="name" type="text" placeholder="Ahmad Khan" required value={name} onChange={(e) => setName(e.target.value)} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="age">Age</Label>
+                      <Input id="age" type="number" placeholder="e.g., 35" required value={age} onChange={(e) => setAge(e.target.value)} />
+                    </div>
+                  </div>
+                   <div className="space-y-2">
+                    <Label htmlFor="city">City</Label>
+                    <Input id="city" type="text" placeholder="e.g., Lahore" required value={city} onChange={(e) => setCity(e.target.value)} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Phone Number</Label>
+                    <Input id="phone" type="tel" placeholder="+92 300 1234567" required value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} />
+                  </div>
+                  <Button type="submit" className="w-full font-bold !mt-6" disabled={isLoading}>
+                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Send Verification Code'}
+                  </Button>
+                </form>
+              </CardContent>
+            </>
+          ) : (
+            <>
+              <CardHeader className="text-center">
+                <div className="mx-auto mb-4 p-3 bg-primary/10 rounded-full">
+                  <KeyRound className="h-8 w-8 text-primary" />
                 </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="city">City</Label>
-                <Input 
-                  id="city" 
-                  type="text" 
-                  placeholder="e.g., Lahore" 
-                  required 
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input 
-                  id="email" 
-                  type="email" 
-                  placeholder="farmer@example.com" 
-                  required 
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <Input 
-                  id="password" 
-                  type="password"
-                  placeholder="••••••••"
-                  required 
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-              <Button type="submit" className="w-full font-bold !mt-6" disabled={isLoading}>
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Sign Up
-              </Button>
-            </form>
-          </CardContent>
+                <CardTitle className="font-headline text-3xl">Verify Your Number</CardTitle>
+                <CardDescription>Enter the 6-digit code sent to {phoneNumber}.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleVerificationSubmit} className="space-y-6">
+                  <div className="space-y-2">
+                    <Label htmlFor="code">Verification Code</Label>
+                    <Input 
+                      id="code" 
+                      type="text" 
+                      placeholder="123456" 
+                      required 
+                      value={verificationCode}
+                      onChange={(e) => setVerificationCode(e.target.value)}
+                      className="text-center text-lg tracking-[0.5em]"
+                    />
+                  </div>
+                  <Button type="submit" className="w-full font-bold" disabled={isLoading}>
+                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Verify and Create Account'}
+                  </Button>
+                </form>
+              </CardContent>
+            </>
+          )}
           <CardFooter className="justify-center text-sm">
             <p className="text-muted-foreground">
-              Already have an account?{' '}
-              <Link href="/" className="font-medium text-primary hover:underline">
-                Sign In
+              {step === 'info' ? 'Already have an account? ' : 'Didn’t get a code? '}
+              <Link href={step === 'info' ? "/" : "#"} onClick={() => step === 'verify' && setStep('info')} className="font-medium text-primary hover:underline">
+                {step === 'info' ? 'Sign In' : 'Go Back'}
               </Link>
             </p>
           </CardFooter>

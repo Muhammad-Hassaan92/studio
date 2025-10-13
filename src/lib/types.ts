@@ -1,9 +1,10 @@
+
 import { FieldValue, Timestamp, GeoPoint } from 'firebase/firestore';
 
 export type UserProfile = {
   uid: string;
   name: string;
-  email: string;
+  phoneNumber: string;
   age: number;
   city: string;
   role: 'farmer';

@@ -58,7 +58,10 @@ export default function LoginPage() {
       await createSession(idToken);
       
       toast({ title: 'Signed In', description: 'Welcome back to your farm.' });
-      router.push('/dashboard');
+      
+      // Use window.location.href for a full page reload to ensure session is picked up
+      window.location.href = '/dashboard';
+
     } catch (error: any) {
       console.error('Sign In Error:', error);
       toast({

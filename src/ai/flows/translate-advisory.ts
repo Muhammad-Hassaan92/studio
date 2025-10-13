@@ -35,7 +35,7 @@ const prompt = ai.definePrompt({
   name: 'translateAdvisoryPrompt',
   input: {schema: TranslateAdvisoryInputSchema},
   output: {schema: TranslateAdvisoryOutputSchema},
-  model: googleAI.model('gemini-1.5-flash'),
+  model: googleAI.model('gemini-pro'),
   prompt: `Translate the following advisory message to {{preferredLanguage}}:
 
   {{advisoryMessage}}`,

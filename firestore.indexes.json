@@ -12,7 +12,7 @@
       "collectionGroup": "crops",
       "queryScope": "COLLECTION_GROUP",
       "fields": [
-        { "fieldPath": "ownerId", "order": "ASCENDING" }
+        { "fieldPath": "ownerId", "order": "ASC1" }
       ]
     },
      {
@@ -34,7 +34,8 @@
       "collectionGroup": "advisories",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "farmId", "order": "ASCENDING" }
+        { "fieldPath": "farmId", "order": "ASCENDING" },
+        { "fieldPath": "timestamp", "order": "DESCENDING" }
       ]
     }
   ]

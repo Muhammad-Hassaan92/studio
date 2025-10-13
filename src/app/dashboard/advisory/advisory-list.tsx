@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SkeletonLoader } from '@/components/SkeletonLoader';
@@ -27,9 +27,14 @@ export function AdvisoryList() {
 
   const advisoriesQuery = useMemoFirebase(() => {
     if (isUserLoading || !user || farmIds.length === 0) return null;
-    return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'));
+    return query(collection(firestore, 'advisories'), where('farmId', 'in', farmIds));
   }, [firestore, user, farmIds, isUserLoading]);
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
+
+  const sortedAdvisories = useMemo(() => {
+    if (!advisories) return [];
+    return [...advisories].sort((a, b) => b.timestamp.seconds - a.timestamp.seconds);
+  }, [advisories]);
 
   const handlePlay = (id: string, message: string) => {
     if (typeof window.speechSynthesis === 'undefined') {
@@ -79,7 +84,7 @@ export function AdvisoryList() {
     );
   }
 
-  if (!advisories || advisories.length === 0) {
+  if (!sortedAdvisories || sortedAdvisories.length === 0) {
     return (
         <div className="py-12 text-center text-muted-foreground">
             <MessageSquare className="mx-auto h-12 w-12 text-gray-400" />
@@ -91,7 +96,7 @@ export function AdvisoryList() {
 
   return (
     <StaggeredList className="space-y-6">
-      {advisories.map((advisory) => (
+      {sortedAdvisories.map((advisory) => (
         <div key={advisory.id} className="flex items-start gap-4">
           <div className="mt-1 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
             <MessageSquare className="h-5 w-5 text-primary" />

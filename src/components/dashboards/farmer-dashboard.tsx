@@ -5,7 +5,7 @@ import { useCollection } from '@/firebase/firestore/use-collection';
 import { useMemoFirebase } from '@/firebase/hooks/use-memo-firebase';
 import { useUser, useFirestore } from '@/firebase/provider';
 import { User } from 'firebase/auth';
-import { collection, query, where, collectionGroup, orderBy, limit } from 'firebase/firestore';
+import { collection, query, where, collectionGroup, limit } from 'firebase/firestore';
 import Link from "next/link";
 import { ArrowUpRight, Droplets, Leaf, MessageSquare, AlertTriangle, BarChart as BarChartIcon, PlusCircle, Tractor, Thermometer, Umbrella, Bug } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
@@ -107,7 +107,6 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
     return query(
       collection(firestore, 'alerts'),
       where('farmId', 'in', farmIds),
-      orderBy('timestamp', 'desc'),
       limit(3)
     );
   }, [firestore, user?.uid, farmIds, isLoadingFarms]);
@@ -118,11 +117,20 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
     return query(
       collection(firestore, 'advisories'),
       where('farmId', 'in', farmIds),
-      orderBy('timestamp', 'desc'),
       limit(3)
     );
   }, [firestore, user?.uid, farmIds, isLoadingFarms]);
   const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
+
+  const sortedAlerts = useMemo(() => {
+    if (!alerts) return [];
+    return [...alerts].sort((a, b) => b.timestamp.seconds - a.timestamp.seconds);
+  }, [alerts]);
+
+  const sortedAdvisories = useMemo(() => {
+    if (!advisories) return [];
+    return [...advisories].sort((a, b) => b.timestamp.seconds - a.timestamp.seconds);
+  }, [advisories]);
 
   const isLoading = isLoadingFarms || isUserLoading || isLoadingCrops || isLoadingAlerts || isLoadingAdvisories;
 
@@ -338,7 +346,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             <StaggeredList>
               <SkeletonLoader isLoading={isLoadingAlerts} className="h-12 w-full" />
               <SkeletonLoader isLoading={isLoadingAlerts} className="h-12 w-full" />
-              {!isLoadingAlerts && alerts?.slice(0, 3).map(alert => (
+              {!isLoadingAlerts && sortedAlerts.map(alert => (
                 <div key={alert.id} className="flex items-start gap-4">
                   <AlertTriangle className={`mt-1 h-5 w-5 shrink-0 ${getAlertSeverityColor(alert.severity)}`} />
                   <div>
@@ -347,7 +355,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
                   </div>
                 </div>
               ))}
-              {!isLoadingAlerts && !alerts?.length && <p className="text-sm text-muted-foreground">No recent alerts.</p>}
+              {!isLoadingAlerts && !sortedAlerts.length && <p className="text-sm text-muted-foreground">No recent alerts.</p>}
             </StaggeredList>
           </CardContent>
         </Card>
@@ -370,7 +378,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
             <StaggeredList>
               <SkeletonLoader isLoading={isLoadingAdvisories} className="h-12 w-full" />
               <SkeletonLoader isLoading={isLoadingAdvisories} className="h-12 w-full" />
-              {!isLoadingAdvisories && advisories?.slice(0, 3).map(advisory => (
+              {!isLoadingAdvisories && sortedAdvisories.map(advisory => (
                 <div key={advisory.id} className="flex items-start gap-4">
                   <MessageSquare className="mt-1 h-5 w-5 shrink-0 text-primary" />
                   <div>
@@ -382,7 +390,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
                   </div>
                 </div>
               ))}
-              {!isLoadingAdvisories && !advisories?.length && <p className="text-sm text-muted-foreground">No new advisories.</p>}
+              {!isLoadingAdvisories && !sortedAdvisories.length && <p className="text-sm text-muted-foreground">No new advisories.</p>}
             </StaggeredList>
           </CardContent>
         </Card>

@@ -2,7 +2,7 @@
 'use client';
 
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { SkeletonLoader } from '@/components/SkeletonLoader';
@@ -70,9 +70,14 @@ export default function AlertsPage() {
 
   const alertsQuery = useMemoFirebase(() => {
     if (isUserLoading || !user || isLoadingFarms || farmIds.length === 0) return null;
-    return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds), orderBy('timestamp', 'desc'));
+    return query(collection(firestore, 'alerts'), where('farmId', 'in', farmIds));
   }, [firestore, user, farmIds, isUserLoading, isLoadingFarms]);
   const { data: alerts, isLoading: isLoadingAlerts } = useCollection<IrrigationAlert>(alertsQuery);
+
+  const sortedAlerts = useMemo(() => {
+    if (!alerts) return [];
+    return [...alerts].sort((a, b) => b.timestamp.seconds - a.timestamp.seconds);
+  }, [alerts]);
 
   const isLoading = isLoadingFarms || isLoadingAlerts || isUserLoading;
 
@@ -89,7 +94,7 @@ export default function AlertsPage() {
         <CardHeader>
           <CardTitle className="font-headline">Alert History</CardTitle>
           <CardDescription>
-            {isLoading ? 'Loading alerts...' : `Showing ${alerts?.length || 0} recent alerts.`}
+            {isLoading ? 'Loading alerts...' : `Showing ${sortedAlerts?.length || 0} recent alerts.`}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -98,11 +103,11 @@ export default function AlertsPage() {
             <SkeletonLoader isLoading={isLoading} className="h-20 w-full" />
             <SkeletonLoader isLoading={isLoading} className="h-20 w-full" />
             
-            {!isLoading && alerts && alerts.length > 0 && alerts.map(alert => (
+            {!isLoading && sortedAlerts && sortedAlerts.length > 0 && sortedAlerts.map(alert => (
               <AlertItem key={alert.id} alert={alert} farmName={getFarmName(alert.farmId)} />
             ))}
 
-            {!isLoading && (!alerts || alerts.length === 0) && (
+            {!isLoading && (!sortedAlerts || sortedAlerts.length === 0) && (
                 <div className="text-center text-muted-foreground py-12">
                     <p>No alerts to display.</p>
                 </div>

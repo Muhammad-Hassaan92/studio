@@ -3,7 +3,6 @@
 
 import { useMemo, useEffect, useState } from 'react';
 import Link from 'next/link';
-import Script from 'next/script';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@//firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Button } from "@/components/ui/button";
@@ -11,9 +10,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from '@/components/ui/skeleton';
 import { Farm, Crop } from '@/lib/types';
-import { MapPin, Droplets, ExternalLink, PlusCircle } from "lucide-react";
+import { MapPin, Droplets, ExternalLink, PlusCircle, Tractor } from "lucide-react";
 import { format } from "date-fns";
-import { GoogleMap, Marker } from '@react-google-maps/api';
+import { GoogleMap, Marker, useJsApiLoader } from '@react-google-maps/api';
 
 const mapContainerStyle = {
   width: '100%',
@@ -27,6 +26,11 @@ export default function FarmPage() {
   const firestore = useFirestore();
   const [selectedFarmId, setSelectedFarmId] = useState<string | null>(null);
 
+  const { isLoaded: isMapLoaded } = useJsApiLoader({
+    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "",
+    libraries: ['places'],
+  });
+
   const farmsQuery = useMemoFirebase(() => {
     if (isUserLoading || !user || !firestore) return null;
     return query(collection(firestore, 'farms'), where('ownerId', '==', user.uid));
@@ -39,8 +43,6 @@ export default function FarmPage() {
   }, [firestore, selectedFarmId]);
   
   const { data: crops, isLoading: isLoadingCrops } = useCollection<Crop>(cropsQuery);
-
-  const isMapLoaded = typeof window !== 'undefined' && !!window.google;
 
   const selectedFarm = useMemo(() => {
     if (farms && farms.length > 0) {
@@ -97,11 +99,6 @@ export default function FarmPage() {
   }
 
   return (
-    <>
-    <Script
-      src={`https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY&libraries=places`}
-      strategy="beforeInteractive"
-    />
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="font-headline text-3xl font-bold tracking-tight">My Farms</h1>
@@ -200,19 +197,19 @@ export default function FarmPage() {
       </div>
       
       {selectedFarm && <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
                 <CardTitle className="font-headline">Crops on {selectedFarm.name}</CardTitle>
                 <CardDescription>Status and metrics for all crops on this farm.</CardDescription>
             </div>
-            <Button asChild size="sm">
+            <Button asChild size="sm" className="w-full sm:w-auto">
                 <Link href={`/dashboard/add-crop?farmId=${selectedFarm.id}`}>
                     <PlusCircle className="mr-2 h-4 w-4" />
                     Add Crop
                 </Link>
             </Button>
         </CardHeader>
-        <CardContent>
+        <CardContent className="overflow-x-auto">
           {isLoadingCrops ? <Skeleton className="h-40 w-full" /> : 
           <Table>
             <TableHeader>
@@ -241,6 +238,5 @@ export default function FarmPage() {
         </CardContent>
       </Card>}
     </div>
-    </>
   );
 }

@@ -1,63 +1,58 @@
 'use server';
+/**
+ * @fileOverview A plant problem diagnosis AI agent.
+ *
+ * - diagnoseCropHealth - A function that handles the plant diagnosis process.
+ * - DiagnoseCropHealthInput - The input type for the diagnoseCropHealth function.
+ * - DiagnoseCropHealthOutput - The return type for the diagnoseCropHealth function.
+ */
 
-import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from '@google/generative-ai';
-import { z } from 'zod';
+import {ai} from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/google-genai';
+import {z} from 'genkit';
 
-// Schema for the output, ensuring the AI provides the data in the correct format.
-const DiagnoseCropHealthOutputSchema = z.object({
-  disease: z.string(),
-  confidence: z.string(),
-  advice: z.string(),
+const DiagnoseCropHealthInputSchema = z.object({
+  cropType: z.string().describe('The type of crop being analyzed.'),
+  imageData: z
+    .string()
+    .describe(
+      "A photo of the crop, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    ),
 });
+export type DiagnoseCropHealthInput = z.infer<typeof DiagnoseCropHealthInputSchema>;
 
-// Main function to run the crop health diagnosis.
-export async function diagnoseCropHealth(input: {
-  cropType: string;
-  imageData: string; // Base64 encoded image data
-  mimeType: string;
-}) {
-  // 1. Initialize the Google Generative AI client
-  const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
-  const model = genAI.getGenerativeModel({ model: 'gemini-pro-vision' });
+const DiagnoseCropHealthOutputSchema = z.object({
+  disease: z.string().describe('The name of the detected disease, or "Healthy" if no disease is found.'),
+  confidence: z.string().describe('The confidence level of the diagnosis (e.g., "High", "Medium", "Low").'),
+  advice: z.string().describe('Actionable advice for the farmer based on the diagnosis.'),
+});
+export type DiagnoseCropHealthOutput = z.infer<typeof DiagnoseCropHealthOutputSchema>;
 
-  // 2. Define safety settings for the AI model
-  const safetySettings = [
-    { category: HarmCategory.HARM_CATEGORY_HARASSMENT, threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE },
-    { category: HarmCategory.HARM_CATEGORY_HATE_SPEECH, threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE },
-    { category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT, threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE },
-    { category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT, threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE },
-  ];
+export async function diagnoseCropHealth(input: DiagnoseCropHealthInput): Promise<DiagnoseCropHealthOutput> {
+  return diagnoseCropHealthFlow(input);
+}
 
-  // 3. Construct the prompt for the AI
-  const prompt = `
-You are a virtual agricultural advisor specializing in crop health.
-Crop Type: ${input.cropType}
+const prompt = ai.definePrompt({
+  name: 'diagnoseCropHealthPrompt',
+  input: {schema: DiagnoseCropHealthInputSchema},
+  output: {schema: DiagnoseCropHealthOutputSchema},
+  model: googleAI.model('gemini-pro-vision'),
+  prompt: `You are a virtual agricultural advisor specializing in crop health.
+Crop Type: {{{cropType}}}
 Analyze the uploaded image and respond ONLY with a JSON object containing:
 "disease", "confidence", and "advice".
-`;
 
-  const imagePart = {
-    inlineData: {
-      data: input.imageData,
-      mimeType: input.mimeType,
-    },
-  };
+Photo: {{media url=imageData}}`,
+});
 
-  // 4. Call the AI model and get the response
-  const result = await model.generateContentStream({
-    contents: [{ role: 'user', parts: [imagePart, { text: prompt }] }],
-    safetySettings,
-    generationConfig: {
-      temperature: 0, // Use 0 for deterministic JSON output
-      responseMimeType: 'application/json',
-    },
-  });
-
-  // 5. Process the streaming response to get the final JSON
-  const response = await result.response;
-  const jsonText = response.text().replace(/\`\`\`json\n?|\`\`\`/g, ''); // Clean up markdown
-  const parsedJson = JSON.parse(jsonText);
-
-  // 6. Validate the output against our schema and return
-  return DiagnoseCropHealthOutputSchema.parse(parsedJson);
-}
+const diagnoseCropHealthFlow = ai.defineFlow(
+  {
+    name: 'diagnoseCropHealthFlow',
+    inputSchema: DiagnoseCropHealthInputSchema,
+    outputSchema: DiagnoseCropHealthOutputSchema,
+  },
+  async input => {
+    const {output} = await prompt(input);
+    return output!;
+  }
+);

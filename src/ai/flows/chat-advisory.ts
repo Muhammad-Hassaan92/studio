@@ -1,4 +1,3 @@
-
 'use server';
 
 import { ai } from '@/ai/genkit';
@@ -14,7 +13,7 @@ const ChatAdvisoryInputSchema = z.object({
 export type ChatAdvisoryInput = z.infer<typeof ChatAdvisoryInputSchema>;
 
 export async function chatAdvisory(input: ChatAdvisoryInput): Promise<ReadableStream<string>> {
-  const { stream } = await ai.generate({
+  const { stream } = ai.generate({
     model: googleAI.model('models/gemini-2.5-flash'),
     history: input.history,
     prompt: `You are ZaraiSense, an expert AI agricultural advisor for farmers in Pakistan.

@@ -9,7 +9,6 @@
  */
 
 import {ai} from '@/ai/genkit';
-import { googleAI } from '@genkit-ai/google-genai';
 import {z} from 'genkit';
 
 const SummarizeYieldDataInputSchema = z.object({
@@ -35,7 +34,6 @@ const prompt = ai.definePrompt({
   name: 'summarizeYieldDataPrompt',
   input: {schema: SummarizeYieldDataInputSchema},
   output: {schema: SummarizeYieldDataOutputSchema},
-  model: googleAI.model('gemini-pro'),
   prompt: `You are an expert agricultural advisor. Summarize the yield data for the farm, highlighting key trends and potential issues. Provide recommendations for improving yield based on the analysis.
 
 Farm Name: {{{farmName}}}

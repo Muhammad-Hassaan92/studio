@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
@@ -5,7 +6,7 @@ import { useCollection } from '@/firebase/firestore/use-collection';
 import { useMemoFirebase } from '@/firebase/hooks/use-memo-firebase';
 import { useUser, useFirestore } from '@/firebase/provider';
 import { User } from 'firebase/auth';
-import { collection, query, where, limit } from 'firebase/firestore';
+import { collection, query, where, limit, collectionGroup } from 'firebase/firestore';
 import Link from "next/link";
 import { ArrowUpRight, Droplets, Leaf, MessageSquare, AlertTriangle, BarChart as BarChartIcon, PlusCircle, Tractor, Thermometer, Umbrella, Bug } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";

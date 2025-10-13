@@ -5,7 +5,7 @@ import { useCollection } from '@/firebase/firestore/use-collection';
 import { useMemoFirebase } from '@/firebase/hooks/use-memo-firebase';
 import { useUser, useFirestore } from '@/firebase/provider';
 import { User } from 'firebase/auth';
-import { collection, query, where, collectionGroup, limit } from 'firebase/firestore';
+import { collection, query, where, limit } from 'firebase/firestore';
 import Link from "next/link";
 import { ArrowUpRight, Droplets, Leaf, MessageSquare, AlertTriangle, BarChart as BarChartIcon, PlusCircle, Tractor, Thermometer, Umbrella, Bug } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
@@ -73,6 +73,8 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   const [weather, setWeather] = useState<{temp: number; feels_like: number; rain_chance: number} | null>(null);
   const [isWeatherLoading, setIsWeatherLoading] = useState(true);
   
+  const farmCity = userProfile?.city || 'your area';
+
   useEffect(() => {
     if (userProfile?.city) {
       setIsWeatherLoading(true);
@@ -120,7 +122,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
       limit(3)
     );
   }, [firestore, user?.uid, farmIds, isLoadingFarms]);
-  const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
+    const { data: advisories, isLoading: isLoadingAdvisories } = useCollection<Advisory>(advisoriesQuery);
 
   const sortedAlerts = useMemo(() => {
     if (!alerts) return [];
@@ -132,15 +134,12 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
     return [...advisories].sort((a, b) => b.timestamp.seconds - a.timestamp.seconds);
   }, [advisories]);
 
-  const isLoading = isLoadingFarms || isUserLoading || isLoadingCrops || isLoadingAlerts || isLoadingAdvisories;
+  const isLoading = isLoadingFarms || isUserLoading || isLoadingCrops || isLoadingAlerts || isLoadingAdvisories || isWeatherLoading;
 
-  if (isLoading) {
+  if (isUserLoading || isLoadingFarms) {
       return (
           <div className="flex flex-col gap-8">
-            <div className="space-y-2">
-              <SkeletonLoader isLoading className="h-8 w-1/2" />
-              <SkeletonLoader isLoading className="h-4 w-3/4" />
-            </div>
+            <SkeletonLoader isLoading className="h-24 w-full" />
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
               <SkeletonLoader isLoading className="h-28 w-full" />
               <SkeletonLoader isLoading className="h-28 w-full" />
@@ -176,47 +175,43 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   const totalYield = (crops?.reduce((sum, crop) => sum + (crop.yieldEstimate || 0), 0) || 0).toFixed(1);
   const attentionCrops = crops?.filter(crop => crop.healthStatus !== 'Healthy').length || 0;
   const highSeverityAlerts = alerts?.filter(a => a.severity === 'High').length || 0;
-  
-  const farmCity = userProfile?.city || 'your area';
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="font-headline text-3xl font-bold tracking-tight">Welcome, {user?.displayName?.split(' ')[0] || 'Farmer'}!</h1>
-        <p className="text-muted-foreground">Here’s a summary of your farm today in {farmCity}.</p>
-      </div>
-
-       <Card>
-        <CardHeader>
-          <CardTitle className="font-headline">Today's Weather</CardTitle>
-          <CardDescription>
-            Live conditions for {farmCity}.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col sm:flex-row items-center justify-between gap-6 p-6 pt-0">
-           <SkeletonLoader isLoading={isWeatherLoading} className="h-12 w-full flex items-center justify-between" showShimmer={false}>
-            <div className="flex items-center gap-4">
-              <Thermometer className="h-10 w-10 text-primary" />
-              <div>
-                <p className="text-sm text-muted-foreground">Temperature</p>
-                <p className="text-3xl font-bold">{weather ? `${weather.temp}°C` : '--'}</p>
-                <p className="text-xs text-muted-foreground">Feels like {weather ? `${weather.feels_like}°C` : '--'}</p>
+      <Card className="max-h-[30vh] overflow-hidden">
+        <CardContent className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="md:col-span-1">
+              <h1 className="font-headline text-3xl font-bold tracking-tight">Welcome, {user?.displayName?.split(' ')[0] || 'Farmer'}!</h1>
+              <p className="text-muted-foreground">Here’s your farm's summary for today in {farmCity}.</p>
+          </div>
+          <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="flex items-center gap-4 p-4 rounded-lg bg-muted/50">
+                  <Thermometer className="h-8 w-8 text-primary shrink-0" />
+                  <div>
+                      <p className="text-sm font-medium text-muted-foreground">Temperature</p>
+                      <p className="text-2xl font-bold">{weather ? `${weather.temp}°C` : '--'}</p>
+                  </div>
               </div>
-            </div>
-            <div className="h-12 w-px bg-border hidden sm:block" />
-            <div className="flex items-center gap-4">
-              <Umbrella className="h-10 w-10 text-primary" />
-              <div>
-                <p className="text-sm text-muted-foreground">Rainfall Chance</p>
-                <p className="text-3xl font-bold">{weather ? `${weather.rain_chance}%` : '--'}</p>
-                <p className="text-xs text-muted-foreground">Next 24 hours</p>
+              <div className="flex items-center gap-4 p-4 rounded-lg bg-muted/50">
+                  <Umbrella className="h-8 w-8 text-primary shrink-0" />
+                  <div>
+                      <p className="text-sm font-medium text-muted-foreground">Rain Chance</p>
+                      <p className="text-2xl font-bold">{weather ? `${weather.rain_chance}%` : '--'}</p>
+                  </div>
               </div>
-            </div>
-          </SkeletonLoader>
+              <div className="flex items-center gap-4 p-4 rounded-lg bg-destructive/10 text-destructive border border-destructive/20">
+                  <Bug className="h-8 w-8 shrink-0" />
+                  <div>
+                      <p className="text-sm font-medium">Pest Alert</p>
+                      <p className="text-lg font-bold">High Risk</p>
+                  </div>
+              </div>
+          </div>
         </CardContent>
       </Card>
 
-      <StaggeredList className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+
+      <StaggeredList className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Estimated Yield</CardTitle>
@@ -263,16 +258,6 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
               <div className="text-2xl font-bold">+{advisories?.filter(a => a.source === "AI").length || 0}</div>
             </SkeletonLoader>
             <p className="text-xs text-muted-foreground">generated in the last week</p>
-          </CardContent>
-        </Card>
-        <Card className="border-destructive/50 text-destructive">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pest Alert</CardTitle>
-            <Bug className="h-4 w-4 text-destructive" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">High Risk</div>
-            <p className="text-xs text-destructive/80">Aphid activity reported nearby</p>
           </CardContent>
         </Card>
       </StaggeredList>

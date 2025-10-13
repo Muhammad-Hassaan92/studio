@@ -3,7 +3,7 @@
 import { ai } from '@/ai/genkit';
 import { googleAI } from '@genkit-ai/google-genai';
 import { z } from 'genkit';
-import { ChatMessageSchema, type ChatMessage } from '@/lib/chat-types';
+import { ChatMessageSchema } from '@/lib/chat-types';
 
 const ChatAdvisoryInputSchema = z.object({
   history: z.array(ChatMessageSchema),

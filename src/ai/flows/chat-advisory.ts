@@ -3,7 +3,6 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { googleAI } from '@genkit-ai/google-genai';
 import { ChatMessageSchema, type ChatMessage } from '@/lib/chat-types';
 
 const ChatAdvisoryInputSchema = z.object({
@@ -26,7 +25,8 @@ const chatAdvisoryFlow = ai.defineFlow(
   },
   async (input) => {
     const { stream } = await ai.generate({
-      model: googleAI.model('gemini-1.5-flash-latest'),
+      // REMOVED: Incorrect model override causing 404 errors.
+      // The flow will now use the default model from genkit.ts.
       history: input.history,
       prompt: `You are ZaraiSense, an expert AI agricultural advisor for farmers in Pakistan.
       Your goal is to provide concise, actionable, and easy-to-understand advice.

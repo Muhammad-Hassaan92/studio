@@ -30,7 +30,7 @@ const createSession = async (idToken: string) => {
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const getAuth = useAuth;
+  const auth = useAuth();
   const { isUserLoading } = useUser();
 
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -38,7 +38,6 @@ export default function LoginPage() {
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    const auth = getAuth();
     if (!auth) {
         toast({
             variant: 'destructive',

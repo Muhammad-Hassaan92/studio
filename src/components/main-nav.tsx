@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -25,7 +26,7 @@ const menuItems = [
   { href: '/dashboard/add-crop', label: 'Add Crop', icon: PlusCircle },
   { href: '/dashboard/health', label: 'Yield', icon: HeartPulse },
   { href: '/dashboard/alerts', label: 'Irrigation Alerts', icon: Droplets },
-  { href: '/dashboard/advisory', label: 'Advisory Feed', icon: MessageSquare },
+  { href: '/dashboard/advisory', label: 'Chatbot', icon: MessageSquare },
   { href: '/dashboard/settings', label: 'Settings', icon: Settings },
 ];
 

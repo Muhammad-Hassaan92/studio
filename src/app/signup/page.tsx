@@ -76,9 +76,11 @@ export default function SignupPage() {
     setIsLoading(true);
 
     try {
-      // Create a dummy email for Firebase Auth, as phone auth requires real setup
-      const dummyEmail = `${phoneNumber}@example.com`;
-      const dummyPassword = `password${phoneNumber}`;
+      // Sanitize phone number to create a valid email for Firebase Auth.
+      // This removes spaces, dashes, and other symbols.
+      const sanitizedPhoneNumber = phoneNumber.replace(/\D/g, '');
+      const dummyEmail = `${sanitizedPhoneNumber}@example.com`;
+      const dummyPassword = `password${sanitizedPhoneNumber}`;
 
       const userCredential = await createUserWithEmailAndPassword(auth, dummyEmail, dummyPassword);
       const user = userCredential.user;
@@ -110,7 +112,9 @@ export default function SignupPage() {
       toast({
         variant: 'destructive',
         title: 'Sign Up Failed',
-        description: error.message || 'An unexpected error occurred.',
+        description: error.code === 'auth/email-already-in-use' 
+          ? 'This phone number is already associated with an account.'
+          : error.message || 'An unexpected error occurred.',
       });
     } finally {
       setIsLoading(false);

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo } from 'react';
@@ -7,7 +8,7 @@ import { useUser, useFirestore } from '@/firebase/provider';
 import { User } from 'firebase/auth';
 import { collection, query, where, collectionGroup, orderBy, limit } from 'firebase/firestore';
 import Link from "next/link";
-import { ArrowUpRight, Droplets, Leaf, MessageSquare, AlertTriangle, BarChart as BarChartIcon, PlusCircle, Tractor } from "lucide-react";
+import { ArrowUpRight, Droplets, Leaf, MessageSquare, AlertTriangle, BarChart as BarChartIcon, PlusCircle, Tractor, Thermometer, Umbrella } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -148,12 +149,36 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   const attentionCrops = crops?.filter(crop => crop.healthStatus !== 'Healthy').length || 0;
   const highSeverityAlerts = alerts?.filter(a => a.severity === 'High').length || 0;
   
+  const farmCity = farms && farms.length > 0 ? farms[0].city : 'your area';
+
   return (
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="font-headline text-3xl font-bold tracking-tight">Welcome, {user?.displayName?.split(' ')[0] || 'Farmer'}!</h1>
-        <p className="text-muted-foreground">Here’s a summary of your farm today.</p>
+        <p className="text-muted-foreground">Here’s a summary of your farm today in {farmCity}.</p>
       </div>
+
+       <Card>
+        <CardContent className="flex flex-col sm:flex-row items-center justify-between gap-6 p-6">
+          <div className="flex items-center gap-4">
+            <Thermometer className="h-10 w-10 text-primary" />
+            <div>
+              <p className="text-sm text-muted-foreground">Temperature</p>
+              <p className="text-3xl font-bold">27°C</p>
+              <p className="text-xs text-muted-foreground">Feels like 26°C</p>
+            </div>
+          </div>
+          <div className="h-12 w-px bg-border hidden sm:block" />
+          <div className="flex items-center gap-4">
+            <Umbrella className="h-10 w-10 text-primary" />
+            <div>
+              <p className="text-sm text-muted-foreground">Rainfall Chance</p>
+              <p className="text-3xl font-bold">0%</p>
+              <p className="text-xs text-muted-foreground">Next 24 hours</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <StaggeredList className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>

@@ -4,12 +4,14 @@
 interface WeatherData {
   temp: number;
   feels_like: number;
+  description: string;
+  wind_speed: number;
   rain_chance: number;
-  weatherSummary: string; // A string summary for the AI
+  weatherSummary: string;
 }
 
 export async function getWeatherForCity(city: string): Promise<WeatherData | null> {
-  const apiKey = process.env.WEATHER_API_KEY;
+  const apiKey = process.env.NEXT_PUBLIC_WEATHER_API_KEY;
   if (!apiKey) {
     console.error("WEATHER_API_KEY is not set.");
     return null;
@@ -62,6 +64,8 @@ export async function getWeatherForCity(city: string): Promise<WeatherData | nul
     return {
       temp: Math.round(weatherData.main.temp),
       feels_like: Math.round(weatherData.main.feels_like),
+      description: weatherData.weather[0]?.description || 'N/A',
+      wind_speed: weatherData.wind.speed,
       rain_chance: Math.round(maxRainChance * 100),
       weatherSummary: weatherSummary.trim().replace(/\s+/g, ' '),
     };

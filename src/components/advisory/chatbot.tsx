@@ -13,6 +13,7 @@ import ReactMarkdown from 'react-markdown';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Card, CardContent } from '@/components/ui/card';
 
 export function Chatbot() {
   const { selectedFarm, user, isUserLoading } = useApp();
@@ -46,8 +47,13 @@ export function Chatbot() {
       let responseContent = '';
       setMessages(prev => [...prev, { role: 'model', content: '' }]);
 
-      for await (const chunk of stream) {
-        responseContent += chunk;
+      const reader = stream.getReader();
+      const decoder = new TextDecoder();
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        responseContent += decoder.decode(value);
         setMessages(prev => {
           const newMessages = [...prev];
           newMessages[newMessages.length - 1] = { role: 'model', content: responseContent };

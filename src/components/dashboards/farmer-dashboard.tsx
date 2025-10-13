@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { useMemoFirebase } from '@/firebase/hooks/use-memo-firebase';
 import { useUser, useFirestore } from '@/firebase/provider';
@@ -17,6 +17,8 @@ import { ChartConfig, ChartContainer, ChartTooltipContent } from "@/components/u
 import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { UserProfile, Farm, Crop, IrrigationAlert, Advisory, WithId } from '@/lib/types';
 import { StaggeredList } from '@/components/StaggeredList';
+import { getWeatherForCity } from '@/app/actions/get-weather';
+
 
 const chartData = [
   { month: "January", yield: 186 },
@@ -67,6 +69,24 @@ interface FarmerDashboardProps {
 
 export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   const firestore = useFirestore();
+
+  const [weather, setWeather] = useState<{temp: number; feels_like: number; rain_chance: number} | null>(null);
+  const [isWeatherLoading, setIsWeatherLoading] = useState(true);
+  
+  useEffect(() => {
+    if (userProfile?.city) {
+      setIsWeatherLoading(true);
+      getWeatherForCity(userProfile.city)
+        .then(data => {
+          setWeather(data);
+        })
+        .finally(() => {
+          setIsWeatherLoading(false);
+        });
+    } else {
+        setIsWeatherLoading(false);
+    }
+  }, [userProfile?.city]);
   
   const farmsQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
@@ -149,7 +169,7 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
   const attentionCrops = crops?.filter(crop => crop.healthStatus !== 'Healthy').length || 0;
   const highSeverityAlerts = alerts?.filter(a => a.severity === 'High').length || 0;
   
-  const farmCity = farms && farms.length > 0 ? farms[0].city : 'your area';
+  const farmCity = userProfile?.city || 'your area';
 
   return (
     <div className="flex flex-col gap-8">
@@ -160,23 +180,25 @@ export function FarmerDashboard({ user, userProfile }: FarmerDashboardProps) {
 
        <Card>
         <CardContent className="flex flex-col sm:flex-row items-center justify-between gap-6 p-6">
-          <div className="flex items-center gap-4">
-            <Thermometer className="h-10 w-10 text-primary" />
-            <div>
-              <p className="text-sm text-muted-foreground">Temperature</p>
-              <p className="text-3xl font-bold">27°C</p>
-              <p className="text-xs text-muted-foreground">Feels like 26°C</p>
+           <SkeletonLoader isLoading={isWeatherLoading} className="h-12 w-full flex items-center justify-between" showShimmer={false}>
+            <div className="flex items-center gap-4">
+              <Thermometer className="h-10 w-10 text-primary" />
+              <div>
+                <p className="text-sm text-muted-foreground">Temperature</p>
+                <p className="text-3xl font-bold">{weather ? `${weather.temp}°C` : '--'}</p>
+                <p className="text-xs text-muted-foreground">Feels like {weather ? `${weather.feels_like}°C` : '--'}</p>
+              </div>
             </div>
-          </div>
-          <div className="h-12 w-px bg-border hidden sm:block" />
-          <div className="flex items-center gap-4">
-            <Umbrella className="h-10 w-10 text-primary" />
-            <div>
-              <p className="text-sm text-muted-foreground">Rainfall Chance</p>
-              <p className="text-3xl font-bold">0%</p>
-              <p className="text-xs text-muted-foreground">Next 24 hours</p>
+            <div className="h-12 w-px bg-border hidden sm:block" />
+            <div className="flex items-center gap-4">
+              <Umbrella className="h-10 w-10 text-primary" />
+              <div>
+                <p className="text-sm text-muted-foreground">Rainfall Chance</p>
+                <p className="text-3xl font-bold">{weather ? `${weather.rain_chance}%` : '--'}</p>
+                <p className="text-xs text-muted-foreground">Next 24 hours</p>
+              </div>
             </div>
-          </div>
+          </SkeletonLoader>
         </CardContent>
       </Card>
 

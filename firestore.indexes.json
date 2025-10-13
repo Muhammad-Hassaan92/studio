@@ -23,7 +23,7 @@
       ]
     },
     {
-      "collectionGroup": "alerts",
+      "collectionGroup": "advisories",
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "farmId", "order": "ASCENDING" },
@@ -31,7 +31,7 @@
       ]
     },
     {
-      "collectionGroup": "advisories",
+      "collectionGroup": "alerts",
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "farmId", "order": "ASCENDING" },

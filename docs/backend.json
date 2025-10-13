@@ -12,7 +12,9 @@
           "email": { "type": "string", "description": "The user's email address." },
           "displayName": { "type": "string", "description": "The user's display name." },
           "photoURL": { "type": "string", "description": "URL of the user's profile picture." },
-          "role": { "type": "string", "enum": ["farmer", "advisor", "admin"], "description": "The user's role." }
+          "age": { "type": "number", "description": "The user's age." },
+          "city": { "type": "string", "description": "The user's city." },
+          "role": { "type": "string", "description": "The user's role, always 'farmer'." }
         },
         "required": ["uid", "email", "role"]
       },

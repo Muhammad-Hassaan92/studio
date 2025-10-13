@@ -4,7 +4,9 @@ export type UserProfile = {
   uid: string;
   name: string;
   email: string;
-  role: 'farmer' | 'advisor' | 'admin';
+  age: number;
+  city: string;
+  role: 'farmer';
   preferredLanguage?: 'en' | 'ur';
   createdAt: Timestamp | FieldValue;
 };

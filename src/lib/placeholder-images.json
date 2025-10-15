@@ -1,6 +1,18 @@
 {
   "placeholderImages": [
     {
+      "id": "hero-field",
+      "description": "A vibrant green field under a clear blue sky, representing modern agriculture.",
+      "imageUrl": "https://picsum.photos/seed/hero/1600/900",
+      "imageHint": "green field"
+    },
+    {
+      "id": "farmer-avatar",
+      "description": "A portrait of a smiling farmer.",
+      "imageUrl": "https://picsum.photos/seed/farmer/100/100",
+      "imageHint": "farmer portrait"
+    },
+    {
       "id": "farm-overview",
       "description": "A sprawling aerial view of a modern farm with various fields.",
       "imageUrl": "https://picsum.photos/seed/farm1/1200/400",

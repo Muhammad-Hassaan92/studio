@@ -2,7 +2,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 const PROTECTED_ROUTES = ['/dashboard'];
-const PUBLIC_ROUTES = ['/', '/signup'];
+const PUBLIC_ROUTES = ['/', '/login', '/signup'];
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -12,16 +12,14 @@ export async function middleware(request: NextRequest) {
   headers.set('x-pathname', pathname);
 
   const isProtectedRoute = PROTECTED_ROUTES.some(path => pathname.startsWith(path));
-  const isPublicRoute = PUBLIC_ROUTES.includes(pathname);
-
+  
   // If trying to access a protected route without a session cookie, redirect to login
   if (isProtectedRoute && !sessionCookie) {
-    return NextResponse.redirect(new URL('/', request.url));
+    return NextResponse.redirect(new URL('/login', request.url));
   }
 
-  // If the user has a session cookie and tries to access a public-only route (like login/signup),
-  // redirect them to the dashboard.
-  if (isPublicRoute && sessionCookie) {
+  // If the user has a session cookie and tries to access login/signup, redirect to dashboard
+  if ((pathname === '/login' || pathname === '/signup') && sessionCookie) {
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
@@ -44,3 +42,5 @@ export const config = {
     '/((?!api|_next/static|_next/image|favicon.ico).*)',
   ],
 };
+
+    

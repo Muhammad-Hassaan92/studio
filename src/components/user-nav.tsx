@@ -35,7 +35,7 @@ export function UserNav() {
       await signOut(auth);
       await clearSession();
       toast({ title: 'Logged Out', description: 'You have been successfully logged out.' });
-      router.push('/');
+      router.push('/login');
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Logout Failed', description: error.message });
     }
@@ -88,3 +88,5 @@ export function UserNav() {
     </div>
   );
 }
+
+    

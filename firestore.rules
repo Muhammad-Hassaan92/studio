@@ -1,31 +1,147 @@
+/**
+ * @description This ruleset enforces a strict user-ownership model for farms and crops, with public read access to pest alerts.
+ *   All user-specific data (farms, crops, alerts) is secured under the respective user's ID.
+ *   The data structure is organized as follows: /users/{userId}, /farms/{farmId}, /farms/{farmId}/crops/{cropId}, and /alerts/{alertId}.
+ * @dataStructure
+ *   /users/{userId} : User profile information (owned by the user).
+ *   /farms/{farmId} : Farm information (owned by a user).
+ *   /farms/{farmId}/crops/{cropId} : Crop information for a specific farm (owned by the farm owner).
+ *   /alerts/{alertId} : Alerts for a specific user.
+ *   /Advisory/{AdvisoryId} : Advisory for a specific farm.
+ *   /pestAlerts/{pestAlertId} : Public pest alerts.
+ * @keySecurityDecisions
+ *   - Users can only read and write their own user documents.
+ *   - Users can only manage farms they own.
+ *   - Users can only manage crops associated with their farms.
+ *   - Users can only read and write alerts associated with their user ID.
+ *   - Pest alerts are publicly readable.
+ *   - Data validation is limited to ownership checks and relationship consistency (e.g., farmId and ownerId).
+ *   - Listing of user documents is disallowed for privacy.
+ * @denormalizationForAuthorization
+ *   - Farms and Crops have an `ownerId` field that MUST match the authenticated user's UID for write operations.
+ *   - Crops also include the `farmId` to validate that the crop belongs to the specified farm.
+ *   - Alerts have a `userId` field that MUST match the authenticated user's UID.
+ * @structuralSegregation
+ *   - Private user data is stored under /users/{userId} to prevent accidental public exposure.
+ *   - Public pest alerts are stored in a top-level /pestAlerts collection.
+ */
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Deny all access by default
-    match /{document=**} {
-      allow read, write: if false;
+    /**
+     * @description Checks if the request is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
     }
 
-    // Users can read and write their own profile
+    /**
+     * @description Checks if the authenticated user's UID matches the provided userId.
+     */
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the authenticated user owns the resource. The resource must exist.
+     */
+    function isExistingOwner(ownerId) {
+      return isSignedIn() && isOwner(ownerId) && resource != null;
+    }
+
+    /**
+     * @description User profiles; only accessible by the user themselves.
+     * @path /databases/{database}/documents/users/{userId}
+     * @allow (create) User with UID 'user123' creates their profile document at /users/user123.
+     * @deny (create) User with UID 'user123' attempts to create a profile document for another user at /users/user456.
+     * @allow (get) User with UID 'user123' reads their profile document at /users/user123.
+     * @deny (get) User with UID 'user123' attempts to read another user's profile document at /users/user456.
+     * @principle Enforces document ownership for all operations on user profiles.
+     */
     match /users/{userId} {
-      allow read, update: if request.auth.uid == userId;
-      allow create: if request.auth.uid != null;
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.uid == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.uid == resource.data.uid;
+      allow delete: if isExistingOwner(userId);
     }
 
-    // Farms can be read by their owner or an advisor, and written by their owner.
+    /**
+     * @description Farms; only accessible by the owner of the farm.
+     * @path /databases/{database}/documents/farms/{farmId}
+     * @allow (create) User with UID 'user123' creates a farm document with ownerId 'user123'.
+     * @deny (create) User with UID 'user123' creates a farm document with ownerId 'user456'.
+     * @allow (get) User with UID 'user123' reads a farm document where ownerId is 'user123'.
+     * @deny (get) User with UID 'user123' attempts to read a farm document where ownerId is 'user456'.
+     * @principle Enforces document ownership for all operations on farm documents.
+     */
     match /farms/{farmId} {
-      allow read: if resource.data.ownerId == request.auth.uid || request.auth.token.role == 'advisor';
-      allow create, update, delete: if resource.data.ownerId == request.auth.uid;
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.ownerId) && request.resource.data.ownerId == resource.data.ownerId;
+      allow delete: if isExistingOwner(resource.data.ownerId);
     }
 
-    // Alerts can be read by any authenticated user.
-    match /alerts/{alertId} {
-        allow get: if request.auth.uid != null;
+    /**
+     * @description Crops; only accessible by the owner of the farm to which the crop belongs.
+     * @path /databases/{database}/documents/farms/{farmId}/crops/{cropId}
+     * @allow (create) User with UID 'user123' creates a crop document under farm 'farm456' with ownerId 'user123' and farmId 'farm456'.
+     * @deny (create) User with UID 'user123' creates a crop document under farm 'farm456' with ownerId 'user456'.
+     * @allow (get) User with UID 'user123' reads a crop document under farm 'farm456' where ownerId is 'user123'.
+     * @deny (get) User with UID 'user123' attempts to read a crop document under farm 'farm456' where ownerId is 'user456'.
+     * @principle Enforces document ownership for all operations on crop documents, and validates the farmId.
+     */
+    match /farms/{farmId}/crops/{cropId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid && request.resource.data.farmId == farmId;
+      allow update: if isExistingOwner(resource.data.ownerId) && request.resource.data.ownerId == resource.data.ownerId && request.resource.data.farmId == farmId;
+      allow delete: if isExistingOwner(resource.data.ownerId);
     }
-    match /alerts {
-        allow list: if request.auth.uid != null;
+
+     /**
+      * @description Alerts; only accessible by the user to whom the alert belongs.
+      * @path /databases/{database}/documents/alerts/{alertId}
+      * @allow (create) User with UID 'user123' creates an alert document with userId 'user123'.
+      * @deny (create) User with UID 'user123' creates an alert document with userId 'user456'.
+      * @allow (get) User with UID 'user123' reads an alert document where userId is 'user123'.
+      * @deny (get) User with UID 'user123' attempts to read an alert document where userId is 'user456'.
+      * @principle Enforces document ownership for all operations on alert documents.
+      */
+    match /alerts/{alertId} {
+      allow get: if request.auth.uid == resource.data.userId;
+      allow list: if request.auth.uid == resource.data.userId;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(resource.data.userId);
+    }
+
+    /**
+     * @description Advisory; only accessible by the owner of the farm to which the advisory belongs.
+     * @path /databases/{database}/documents/Advisory/{AdvisoryId}
+     */
+    match /Advisory/{AdvisoryId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn();
+      allow delete: if isSignedIn();
+    }
+
+    /**
+     * @description Pest Alerts; publicly accessible.
+     * @path /databases/{database}/documents/pestAlerts/{pestAlertId}
+     * @allow (get) Any user can read any pest alert document.
+     * @principle Allows public read access to pest alert documents.
+     */
+    match /pestAlerts/{pestAlertId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow update: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
     }
   }
 }

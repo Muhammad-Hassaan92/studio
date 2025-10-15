@@ -10,6 +10,7 @@
  */
 
 import {ai} from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/google-genai';
 import {z} from 'genkit';
 
 const GenerateFarmSummaryInputSchema = z.object({
@@ -34,6 +35,7 @@ const prompt = ai.definePrompt({
   name: 'generateFarmSummaryPrompt',
   input: {schema: GenerateFarmSummaryInputSchema},
   output: {schema: GenerateFarmSummaryOutputSchema},
+  model: googleAI.model('gemini-1.5-flash-latest'),
   prompt: `You are an expert agricultural advisor. Based on the following farm and weather details, provide a short, actionable summary for the farmer.
 Focus on the most critical information and provide one or two key recommendations.
 

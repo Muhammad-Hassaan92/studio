@@ -36,7 +36,7 @@ const prompt = ai.definePrompt({
   name: 'diagnoseCropHealthPrompt',
   input: {schema: DiagnoseCropHealthInputSchema},
   output: {schema: DiagnoseCropHealthOutputSchema},
-  model: googleAI.model('gemini-pro-vision'),
+  model: googleAI.model('gemini-1.5-flash-latest'),
   prompt: `You are a virtual agricultural advisor specializing in crop health.
 Crop Type: {{{cropType}}}
 Analyze the uploaded image and respond ONLY with a JSON object containing:

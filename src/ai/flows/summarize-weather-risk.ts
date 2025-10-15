@@ -9,6 +9,7 @@
  */
 
 import {ai} from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/google-genai';
 import {z} from 'genkit';
 
 const SummarizeWeatherRiskInputSchema = z.object({
@@ -31,6 +32,7 @@ const prompt = ai.definePrompt({
   name: 'summarizeWeatherRiskPrompt',
   input: {schema: SummarizeWeatherRiskInputSchema},
   output: {schema: SummarizeWeatherRiskOutputSchema},
+  model: googleAI.model('gemini-1.5-flash-latest'),
   prompt: `You are an expert agricultural meteorologist. Based on the following weather summary for a farm growing {{primaryCrop}}, assess the risk level and provide concise, actionable advice.
 
 Weather Data:

@@ -3,7 +3,7 @@
 import { ai } from '@/ai/genkit';
 import { googleAI } from '@genkit-ai/google-genai';
 import { z } from 'genkit';
-import { ChatMessageSchema } from '@/lib/chat-types';
+import { ChatMessage, ChatMessageSchema } from '@/lib/chat-types';
 
 const ChatAdvisoryInputSchema = z.object({
   history: z.array(ChatMessageSchema),
@@ -14,7 +14,7 @@ export type ChatAdvisoryInput = z.infer<typeof ChatAdvisoryInputSchema>;
 
 export async function chatAdvisory(input: ChatAdvisoryInput): Promise<ReadableStream<string>> {
   const { stream } = ai.generate({
-    model: googleAI.model('models/gemini-2.5-flash'),
+    model: googleAI.model('gemini-1.5-flash-latest'),
     history: input.history,
     prompt: `You are ZaraiSense, an expert AI agricultural advisor for farmers in Pakistan.
       Your goal is to provide concise, actionable, and easy-to-understand advice.

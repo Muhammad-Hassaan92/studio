@@ -9,6 +9,7 @@
  */
 
 import {ai} from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/google-genai';
 import {z} from 'genkit';
 
 const AutomateIrrigationAlertsInputSchema = z.object({
@@ -34,6 +35,7 @@ const prompt = ai.definePrompt({
   name: 'automateIrrigationAlertsPrompt',
   input: {schema: AutomateIrrigationAlertsInputSchema},
   output: {schema: AutomateIrrigationAlertsOutputSchema},
+  model: googleAI.model('gemini-1.5-flash-latest'),
   prompt: `You are an agricultural advisor monitoring soil moisture levels for a farm.
 
   Farm ID: {{{farmId}}}

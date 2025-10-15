@@ -105,7 +105,6 @@ export function useCollection<T = any>(
           operation: 'list',
           path,
         });
-        console.error('🔥 Firestore permission error:', err.message);
         setError(contextualError);
         setData(null);
         setIsLoading(false);

@@ -1,7 +1,8 @@
+
 "use client"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { summarizeWeatherRisk } from "@/ai/flows/summarize-weather-risk";
+import { generateFarmSummary } from "@/ai/flows/generate-farm-summary";
 import { AlertCircle, CloudRain, Sun, Droplets, Wind, Thermometer, ArrowRight, Leaf, ListChecks, CalendarDays, MessageCircle, ShoppingCart, LandPlot, Activity, ChevronDown, PlusCircle, Tractor, ScanSearch } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
@@ -22,9 +23,8 @@ type WeatherData = {
     weatherSummary: string;
 };
 
-type RiskData = {
-    riskLevel: "Low" | "Medium" | "High";
-    advice: string;
+type SummaryData = {
+    summary: string;
 }
 
 type Task = {
@@ -66,38 +66,43 @@ const FeatureCard = ({ icon, title, description, href }: { icon: React.ReactNode
 );
 
 
-function WeatherRiskSummary({ weatherData, cropType }: { weatherData: WeatherData | null, cropType: string }) {
-    const [riskData, setRiskData] = useState<RiskData | null>(null);
+function FarmSummary({ weatherData, farm }: { weatherData: WeatherData | null, farm: any }) {
+    const [summaryData, setSummaryData] = useState<SummaryData | null>(null);
     const [loading, setLoading] = useState(true);
     const [isExpanded, setIsExpanded] = useState(false);
 
+    const primaryCrop = farm?.crops?.[0]?.cropName || "N/A";
+
     useEffect(() => {
-        if (!weatherData || !cropType || cropType === "your crop") {
+        if (!weatherData || !farm) {
             setLoading(false);
             return;
         };
         setLoading(true);
 
-        summarizeWeatherRisk({
+        generateFarmSummary({
             weatherSummary: weatherData.weatherSummary,
-            primaryCrop: cropType
+            primaryCrop: primaryCrop,
+            farmName: farm.name,
+            city: farm.city,
+            area: farm.area
         }).then(data => {
-            setRiskData(data);
+            setSummaryData(data);
             setLoading(false);
         }).catch(e => {
-            console.error("Error summarizing weather risk:", e);
+            console.error("Error generating farm summary:", e);
             setLoading(false);
         });
-    }, [weatherData, cropType]);
+    }, [weatherData, farm, primaryCrop]);
 
     if (loading) {
         return (
              <Card className="col-span-1 lg:col-span-2">
                 <CardHeader>
-                    <CardTitle>AI-Powered Risk Summary</CardTitle>
-                    <CardDescription>Analyzing the latest data for your {cropType.toLowerCase()} crop...</CardDescription>
+                    <CardTitle>AI Farm Summary</CardTitle>
+                    <CardDescription>Analyzing the latest data for {farm.name}...</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-4 pt-2">
                     <Skeleton className="h-6 w-3/4" />
                     <Skeleton className="h-4 w-full" />
                     <Skeleton className="h-4 w-5/6" />
@@ -106,17 +111,17 @@ function WeatherRiskSummary({ weatherData, cropType }: { weatherData: WeatherDat
         )
     }
 
-    if (!riskData) {
+    if (!summaryData) {
          return (
             <div className="md:col-span-2 lg:col-span-2">
                 <Card className="bg-destructive/10 border-destructive">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-destructive">
-                            <AlertCircle /> Weather Summary Error
+                            <AlertCircle /> AI Summary Error
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <p>The AI risk summary could not be loaded at this time.</p>
+                        <p>The AI farm summary could not be generated at this time.</p>
                     </CardContent>
                 </Card>
             </div>
@@ -126,16 +131,13 @@ function WeatherRiskSummary({ weatherData, cropType }: { weatherData: WeatherDat
     return (
         <Card className="col-span-1 lg:col-span-2">
             <CardHeader>
-                <CardTitle>AI-Powered Risk Summary & Recommendations</CardTitle>
-                <CardDescription>Analysis based on hyperlocal weather for your {cropType} crop.</CardDescription>
+                <CardTitle>AI-Powered Farm Summary</CardTitle>
+                <CardDescription>Analysis for {farm.name} based on current conditions.</CardDescription>
             </CardHeader>
             <CardContent className="pt-2">
                 <div className={cn("relative overflow-hidden transition-all duration-300", !isExpanded && "max-h-40")}>
-                    <div className="prose prose-sm dark:prose-invert max-w-none space-y-4">
-                        <div>
-                            <h3 className="font-semibold text-lg mb-2 text-foreground/90">Risk Analysis: <Badge variant={riskData.riskLevel === 'High' ? 'destructive' : 'secondary'}>{riskData.riskLevel} Risk</Badge></h3>
-                            <ReactMarkdown>{riskData.advice}</ReactMarkdown>
-                        </div>
+                    <div className="prose prose-sm dark:prose-invert max-w-none">
+                        <ReactMarkdown>{summaryData.summary}</ReactMarkdown>
                     </div>
                      {!isExpanded && <div className="absolute bottom-0 left-0 w-full h-16 bg-gradient-to-t from-card to-transparent" />}
                 </div>
@@ -315,11 +317,11 @@ export default function DashboardPage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-           {loadingWeather ? (
+           {loadingWeather || loadingFarms ? (
                 <div className="lg:col-span-3">
                     <Card><CardContent className="p-6"><Skeleton className="h-48 w-full" /></CardContent></Card>
                 </div>
-            ) : weatherData ? (
+            ) : weatherData && selectedFarm ? (
                 <>
                 <Card className="col-span-1">
                     <CardHeader>
@@ -350,19 +352,19 @@ export default function DashboardPage() {
                         </div>
                     </CardContent>
                 </Card>
-                <WeatherRiskSummary weatherData={weatherData} cropType={cropLabel} />
+                <FarmSummary weatherData={weatherData} farm={selectedFarm} />
                 </>
             ) : (
                 <div className="lg:col-span-3">
                     <Card className="bg-destructive/10 border-destructive">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-destructive">
-                                <AlertCircle /> Weather Error
+                                <AlertCircle /> Data Error
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <p>Weather data could not be loaded.</p>
-                            <p className="text-sm text-muted-foreground mt-2">Please ensure your city is set correctly in your profile and that your Weather API key is configured in a .env.local file (NEXT_PUBLIC_WEATHER_API_KEY).</p>
+                            <p>Weather data or farm data could not be loaded. AI summary is unavailable.</p>
+                            <p className="text-sm text-muted-foreground mt-2">Please ensure your city is set correctly and you have a farm selected.</p>
                         </CardContent>
                     </Card>
                 </div>
